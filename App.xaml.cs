@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Windows;
+using System.Windows.Threading;
 using NLog;
 using TuringMonitor.Configuration;
 using TuringMonitor.Logging;
@@ -20,6 +21,10 @@ public partial class App : Application
 	{
 		base.OnStartup(e);
 		Logger.Info("Application started");
+
+		DispatcherUnhandledException += OnDispatcherUnhandledException;
+		AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
+		TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
 
 		MonitorSettings settings = SettingsStore.Load();
 		if (OutOfHomeGuard.ShouldExit(settings))
@@ -46,6 +51,26 @@ public partial class App : Application
 			else
 				Shutdown();
 		});
+	}
+
+	private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
+	{
+		AppLog.Error(e.Exception, "Unhandled exception on UI thread");
+		e.Handled = true;
+	}
+
+	private void OnDomainUnhandledException(object sender, UnhandledExceptionEventArgs e)
+	{
+		if (e.ExceptionObject is Exception ex)
+			AppLog.Error(ex, $"Unhandled exception on a background thread (terminating: {e.IsTerminating})");
+		else
+			AppLog.Warn($"Unhandled non-CLS exception on a background thread: {e.ExceptionObject} (terminating: {e.IsTerminating})");
+	}
+
+	private void OnUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs e)
+	{
+		AppLog.Error(e.Exception, "Unobserved task exception");
+		e.SetObserved();
 	}
 
 	protected override void OnSessionEnding(SessionEndingCancelEventArgs e)

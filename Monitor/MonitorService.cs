@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
 using System.IO;
 using TuringMonitor.Configuration;
@@ -193,6 +194,21 @@ public sealed class MonitorService : IDisposable
 		return ex is IOException or InvalidOperationException or UnauthorizedAccessException or TimeoutException;
 	}
 
+	private static bool TryReadStats(SensorHub sensors, [NotNullWhen(true)] out SystemStats? stats)
+	{
+		try
+		{
+			stats = sensors.Read();
+			return true;
+		}
+		catch (Exception ex)
+		{
+			AppLog.Warn($"Sensor read failed, skipping frame: {ex.Message}");
+			stats = null;
+			return false;
+		}
+	}
+
 	private void RunDashboardMode(TuringScreenRevA screen, SensorHub sensors, MonitorSettings settings, CancellationToken token)
 	{
 		_renderer.TimeFormat = settings.TimeFormat;
@@ -219,7 +235,13 @@ public sealed class MonitorService : IDisposable
 		while (!token.IsCancellationRequested)
 		{
 			frameNo++;
-			SystemStats stats = sensors.Read();
+			if (!TryReadStats(sensors, out SystemStats? stats))
+			{
+				if (token.WaitHandle.WaitOne(settings.IntervalMs))
+					break;
+				continue;
+			}
+
 			StatsUpdated?.Invoke(stats);
 			Bitmap frame = _renderer.Render(stats, w, h);
 
@@ -285,7 +307,13 @@ public sealed class MonitorService : IDisposable
 		while (!token.IsCancellationRequested)
 		{
 			frameNo++;
-			SystemStats stats = sensors.Read();
+			if (!TryReadStats(sensors, out SystemStats? stats))
+			{
+				if (token.WaitHandle.WaitOne(settings.IntervalMs))
+					break;
+				continue;
+			}
+
 			StatsUpdated?.Invoke(stats);
 			engine.Update(stats);
 			FrameRendered?.Invoke(painter.Canvas);
