@@ -137,19 +137,41 @@ public sealed class PhotoSceneRenderer : IDisposable
 
 	private void DrawBubble(string text)
 	{
-		using var font = new Font("Segoe UI Semibold", 17f, FontStyle.Bold, GraphicsUnit.Pixel);
 		int x = _split ? _panel.X + 10 : 10;
 		int maxW = (_split ? _panel.Width - 20 : _width - 110) - 20;
-		SizeF size = _graphics.MeasureString(text, font, maxW);
+		// In the side panel the clock starts right below the bubble.
+		int maxH = _split ? 80 : 96;
+
+		// A long text gets a smaller font first, and is cut off only when even the smallest one does not fit.
+		using var format = new StringFormat { Trimming = StringTrimming.EllipsisWord, FormatFlags = StringFormatFlags.LineLimit };
+		float fontSize = 17f;
+		while (fontSize > 13f)
+		{
+			using var probe = BubbleFont(fontSize);
+			if (_graphics.MeasureString(text, probe, maxW).Height <= maxH)
+				break;
+			fontSize -= 2f;
+		}
+
+		using Font font = BubbleFont(fontSize);
+		SizeF size = _graphics.MeasureString(text, font, new SizeF(maxW, maxH), format);
 		var box = new Rectangle(x, 10, (int)Math.Ceiling(size.Width) + 20, (int)Math.Ceiling(size.Height) + 12);
 
 		using var fill = new SolidBrush(Color.FromArgb(235, 255, 255, 255));
 		using GraphicsPath path = RoundedRect(box, 12);
 		_graphics.FillPath(fill, path);
-		_graphics.FillPolygon(fill, new[] { new Point(box.X + 22, box.Bottom), new Point(box.X + 42, box.Bottom), new Point(box.X + 18, box.Bottom + 12) });
+		// The tail points at the photo: left of the side panel, otherwise towards the middle of the screen.
+		int tailX = _split ? box.X + 22 : box.X + box.Width * 3 / 5;
+		int tipX = _split ? tailX - 4 : tailX + 28;
+		_graphics.FillPolygon(fill, new[] { new Point(tailX, box.Bottom), new Point(tailX + 20, box.Bottom), new Point(tipX, box.Bottom + 12) });
 
 		using var ink = new SolidBrush(Color.FromArgb(30, 30, 40));
-		_graphics.DrawString(text, font, ink, new RectangleF(box.X + 10, box.Y + 6, size.Width + 1, size.Height + 1));
+		_graphics.DrawString(text, font, ink, new RectangleF(box.X + 10, box.Y + 6, size.Width + 1, size.Height + 1), format);
+	}
+
+	private static Font BubbleFont(float size)
+	{
+		return new Font("Segoe UI Semibold", size, FontStyle.Bold, GraphicsUnit.Pixel);
 	}
 
 	// The marks appear one after another, rest for two steps and start over.

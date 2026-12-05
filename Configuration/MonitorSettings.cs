@@ -31,7 +31,7 @@ public sealed class MonitorSettings
 	public string PhotoAnimation { get; set; } = "dots";
 	public bool PhotosOnLock { get; set; } = true;
 	public bool PhotosOnStop { get; set; } = true;
-	public bool CatCaptions { get; set; }
+	public bool CatCaptions { get; set; } = true;
 
 	// All properties are values or strings, so a shallow copy is a full copy.
 	public MonitorSettings Clone()

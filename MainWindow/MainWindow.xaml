@@ -1,6 +1,7 @@
 <Window x:Class="TuringMonitor.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:rendering="clr-namespace:TuringMonitor.Rendering"
         Title="Turing Monitor" Icon="/app.ico" Height="790" Width="1300" MinHeight="600" MinWidth="1000"
         WindowStartupLocation="CenterScreen" WindowStyle="None"
         Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}"
@@ -170,139 +171,286 @@
 			</Grid>
 
 			<Grid x:Name="settingsOverlay" Grid.RowSpan="2" Visibility="Collapsed" Background="#D8070910">
-				<Border Width="720" Height="520" Margin="20" VerticalAlignment="Center" HorizontalAlignment="Center"
+				<Border Width="700" MaxHeight="610" Margin="16" HorizontalAlignment="Center"
 				        CornerRadius="16" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}"
-				        BorderThickness="1" Padding="24">
-					<DockPanel>
-						<Grid DockPanel.Dock="Top" Margin="0,0,0,20">
-							<TextBlock Text="Settings" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" />
-							<Button x:Name="btnSettingsClose" Style="{StaticResource CaptionButton}" Width="34" Height="30"
-							        HorizontalAlignment="Right" Click="btnSettingsClose_Click" ToolTip="Close">
-								<TextBlock Text="&#xE8BB;" FontFamily="Segoe MDL2 Assets" FontSize="10" />
-							</Button>
-						</Grid>
+				        BorderThickness="1" RenderTransformOrigin="0.5,0.5">
+					<Border.RenderTransform>
+						<ScaleTransform />
+					</Border.RenderTransform>
+					<Border.Style>
+						<Style TargetType="Border">
+							<Style.Triggers>
+								<Trigger Property="IsVisible" Value="True">
+									<Trigger.EnterActions>
+										<BeginStoryboard>
+											<Storyboard>
+												<DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1"
+												                 Duration="0:0:0.14" />
+												<DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="0.96"
+												                 To="1" Duration="0:0:0.18" />
+												<DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.96"
+												                 To="1" Duration="0:0:0.18" />
+											</Storyboard>
+										</BeginStoryboard>
+									</Trigger.EnterActions>
+								</Trigger>
+							</Style.Triggers>
+						</Style>
+					</Border.Style>
+					<Grid>
+						<Grid.ColumnDefinitions>
+							<ColumnDefinition Width="172" />
+							<ColumnDefinition Width="*" />
+						</Grid.ColumnDefinitions>
+						<Grid.RowDefinitions>
+							<RowDefinition Height="*" />
+							<RowDefinition Height="Auto" />
+						</Grid.RowDefinitions>
 
-						<Button DockPanel.Dock="Bottom" Content="Save" Style="{StaticResource AccentButton}" Height="38"
-						        Margin="0,20,0,0" Click="btnSaveSettings_Click" />
+						<Border Grid.RowSpan="2" Background="#11141B" CornerRadius="15,0,0,15" />
+						<TextBlock Text="Settings" Height="58" Margin="23,0,0,0" Padding="0,17,0,0" VerticalAlignment="Top"
+						           FontSize="18" FontWeight="Bold" />
 
-						<TabControl Style="{StaticResource SettingsTabs}">
-							<TabItem Header="Startup" Style="{StaticResource SettingsTab}">
-								<StackPanel>
-									<CheckBox x:Name="chkResetOnStartup" Style="{StaticResource ToggleSwitch}"
-									          Content="Reset display on startup" Margin="0,0,0,14" />
-									<CheckBox x:Name="chkStartMinimized" Style="{StaticResource ToggleSwitch}"
-									          Content="Start minimized" Margin="0,0,0,14" />
-									<CheckBox x:Name="chkAutostart" Style="{StaticResource ToggleSwitch}"
-									          Content="Run at Windows startup" Margin="0,0,0,14"
-									          Checked="chkAutostart_CheckedChanged" Unchecked="chkAutostart_CheckedChanged" />
-									<CheckBox x:Name="chkAutostartAdmin" Style="{StaticResource ToggleSwitch}"
-									          Content="Run as administrator" Margin="24,0,0,14"
-									          ToolTip="Registers a scheduled task instead of the normal startup entry, so the app launches elevated at logon (needed for sensors like CPU temperature). Windows will ask you to confirm with UAC once, right now, when you save." />
-									<CheckBox x:Name="chkAutoStartMonitor" Style="{StaticResource ToggleSwitch}"
-									          Content="Start monitoring on launch" Margin="0,0,0,14" />
-									<CheckBox x:Name="chkAutoReconnect" Style="{StaticResource ToggleSwitch}"
-									          Content="Auto-reconnect to display" Margin="0,0,0,14"
-									          ToolTip="When the display disconnects, automatically try to reconnect every 5 seconds until it is found again or you press Stop." />
-									<CheckBox x:Name="chkCheckForUpdates" Margin="0,0,0,0" Style="{StaticResource ToggleSwitch}"
-									          Content="Check for updates on startup"
-									          ToolTip="On launch, checks GitHub for a newer release. If one is found, the version label in the top-left corner turns into a link to the release page." />
-								</StackPanel>
-							</TabItem>
+						<TabControl Grid.ColumnSpan="2" Style="{StaticResource SettingsTabs}">
+								<TabItem Header="Startup" Tag="&#xE7E8;" Style="{StaticResource SettingsTab}">
+									<StackPanel Style="{StaticResource SettingsPage}">
+										<TextBlock Text="WINDOWS" Style="{StaticResource SectionLabel}" />
+										<Border Style="{StaticResource SettingsCard}">
+											<StackPanel>
+												<CheckBox x:Name="chkAutostart" Style="{StaticResource ToggleSwitch}"
+														  Content="Run at Windows startup"
+														  Checked="chkAutostart_CheckedChanged" Unchecked="chkAutostart_CheckedChanged" />
+												<CheckBox x:Name="chkAutostartAdmin" Style="{StaticResource ToggleSwitch}"
+														  Content="Run as administrator"
+														  Tag="Needed for CPU temperature. Asks for UAC once, when you save." Margin="20,0,0,0"
+														  ToolTip="Registers a scheduled task instead of the normal startup entry, so the app launches elevated at logon." />
+												<CheckBox x:Name="chkStartMinimized" Style="{StaticResource ToggleSwitch}"
+														  Content="Start minimized" />
+											</StackPanel>
+										</Border>
+										<TextBlock Text="ON LAUNCH" Style="{StaticResource SectionLabel}" />
+										<Border Style="{StaticResource SettingsCard}">
+											<StackPanel>
+												<CheckBox x:Name="chkAutoStartMonitor" Style="{StaticResource ToggleSwitch}"
+														  Content="Start monitoring" />
+												<CheckBox x:Name="chkResetOnStartup" Style="{StaticResource ToggleSwitch}"
+														  Content="Reset the display" />
+												<CheckBox x:Name="chkAutoReconnect" Style="{StaticResource ToggleSwitch}"
+														  Content="Auto-reconnect to the display"
+														  Tag="Retries every 5 seconds until it is found or you press Stop." />
+												<CheckBox x:Name="chkCheckForUpdates" Style="{StaticResource ToggleSwitch}"
+														  Content="Check for updates"
+														  Tag="A newer release turns the version label into a link." />
+											</StackPanel>
+										</Border>
+									</StackPanel>
+								</TabItem>
 
-							<TabItem Header="General" Style="{StaticResource SettingsTab}">
-								<StackPanel>
-									<TextBlock Text="REFRESH INTERVAL" Style="{StaticResource SectionLabel}" />
-									<ComboBox x:Name="cmbInterval" Margin="0,0,0,16" Style="{StaticResource ModernComboBox}" />
-									<TextBlock Text="DISK" Style="{StaticResource SectionLabel}" />
-									<ComboBox x:Name="cmbDisk" Margin="0,0,0,24" Style="{StaticResource ModernComboBox}" />
-									<TextBlock Text="Out of home" Style="{StaticResource GroupHeader}" />
-									<CheckBox x:Name="chkExitWhenNoEthernet" Style="{StaticResource ToggleSwitch}"
-									          Content="Exit when Ethernet is disconnected" Margin="0,0,0,14"
-									          ToolTip="On launch, close automatically if there is no active wired Ethernet connection (Wi-Fi and virtual adapters are ignored)." />
-									<CheckBox x:Name="chkExitWhenAway" Style="{StaticResource ToggleSwitch}"
-									          Content="Away mode (exit until display is found)"
-									          ToolTip="Turn this on before leaving. On launch it closes the app while the display is not connected, and switches itself off once the display is detected again." />
-								</StackPanel>
-							</TabItem>
+								<TabItem Header="General" Tag="&#xE9E9;" Style="{StaticResource SettingsTab}">
+									<StackPanel Style="{StaticResource SettingsPage}">
+										<TextBlock Text="MONITORING" Style="{StaticResource SectionLabel}" />
+										<Border Style="{StaticResource SettingsCard}" Padding="14">
+											<StackPanel>
+												<Grid>
+													<Grid.ColumnDefinitions>
+														<ColumnDefinition Width="*" />
+														<ColumnDefinition Width="12" />
+														<ColumnDefinition Width="*" />
+													</Grid.ColumnDefinitions>
+													<StackPanel Grid.Column="0">
+														<TextBlock Text="REFRESH INTERVAL" Style="{StaticResource SectionLabel}" />
+														<ComboBox x:Name="cmbInterval" Style="{StaticResource ModernComboBox}" />
+													</StackPanel>
+													<StackPanel Grid.Column="2">
+														<TextBlock Text="DISK" Style="{StaticResource SectionLabel}" />
+														<ComboBox x:Name="cmbDisk" Style="{StaticResource ModernComboBox}" />
+													</StackPanel>
+												</Grid>
+											</StackPanel>
+										</Border>
+										<TextBlock Text="OUT OF HOME" Style="{StaticResource SectionLabel}" />
+										<Border Style="{StaticResource SettingsCard}">
+											<StackPanel>
+												<CheckBox x:Name="chkExitWhenNoEthernet" Style="{StaticResource ToggleSwitch}"
+														  Content="Exit when Ethernet is disconnected"
+														  Tag="Checked on launch. Wi-Fi and virtual adapters are ignored." />
+												<CheckBox x:Name="chkExitWhenAway" Style="{StaticResource ToggleSwitch}"
+														  Content="Away mode"
+														  Tag="Closes on launch until the display is detected again, then switches itself off." />
+											</StackPanel>
+										</Border>
+									</StackPanel>
+								</TabItem>
 
-							<TabItem Header="Date &amp; Time" Style="{StaticResource SettingsTab}">
-								<StackPanel>
-									<TextBlock Text="LANGUAGE" Style="{StaticResource SectionLabel}" />
-									<ComboBox x:Name="cmbLocale" Margin="0,0,0,16" Style="{StaticResource ModernComboBox}" />
-									<Grid Margin="0,0,0,8">
-										<Grid.ColumnDefinitions>
-											<ColumnDefinition Width="*" />
-											<ColumnDefinition Width="12" />
-											<ColumnDefinition Width="*" />
-										</Grid.ColumnDefinitions>
-										<StackPanel Grid.Column="0">
-											<TextBlock Text="TIME FORMAT" Style="{StaticResource SectionLabel}" />
-											<TextBox x:Name="txtTimeFormat" Style="{StaticResource ModernTextBox}"
-											         FontFamily="Cascadia Mono, Consolas" FontSize="12.5" />
-										</StackPanel>
-										<StackPanel Grid.Column="2">
-											<TextBlock Text="DATE FORMAT" Style="{StaticResource SectionLabel}" />
-											<TextBox x:Name="txtDateFormat" Style="{StaticResource ModernTextBox}"
-											         FontFamily="Cascadia Mono, Consolas" FontSize="12.5" />
-										</StackPanel>
-									</Grid>
-									<TextBlock Text="Examples: HH:mm:ss · dddd, dd MMMM yyyy (names follow the language)"
-									           Foreground="{StaticResource MutedBrush}" FontSize="11" TextWrapping="Wrap"
-									           Margin="0" />
-								</StackPanel>
-							</TabItem>
+								<TabItem Header="Date &amp; Time" Style="{StaticResource SettingsTab}">
+								<TabItem.Tag>
+									<Viewbox Width="16" Height="16" HorizontalAlignment="Left">
+										<Canvas Width="24" Height="24">
+											<Path Fill="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}"
+											      Data="F1 M19 4h-2V3a1 1 0 0 0-2 0v1H9V3a1 1 0 0 0-2 0v1H5a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3m1 15a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-7h16Zm0-9H4V7a1 1 0 0 1 1-1h2v1a1 1 0 0 0 2 0V6h6v1a1 1 0 0 0 2 0V6h2a1 1 0 0 1 1 1Z" />
+										</Canvas>
+									</Viewbox>
+								</TabItem.Tag>
+									<StackPanel Style="{StaticResource SettingsPage}">
+										<Border Style="{StaticResource SettingsCard}" Padding="14,12">
+											<StackPanel HorizontalAlignment="Center">
+												<TextBlock x:Name="lblTimePreview" FontSize="32" FontWeight="Bold" HorizontalAlignment="Center"
+												           TextTrimming="CharacterEllipsis" />
+												<TextBlock x:Name="lblDatePreview" FontSize="14" Foreground="{StaticResource MutedBrush}"
+												           HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+											</StackPanel>
+										</Border>
+										<TextBlock Text="FORMAT" Style="{StaticResource SectionLabel}" />
+										<Border Style="{StaticResource SettingsCard}" Padding="14">
+											<StackPanel>
+												<TextBlock Text="LANGUAGE" Style="{StaticResource SectionLabel}" />
+												<ComboBox x:Name="cmbLocale" Style="{StaticResource ModernComboBox}" Margin="0,0,0,14" SelectionChanged="dateTimeFormat_Changed" />
+												<Grid Margin="0,0,0,8">
+													<Grid.ColumnDefinitions>
+														<ColumnDefinition Width="*" />
+														<ColumnDefinition Width="12" />
+														<ColumnDefinition Width="*" />
+													</Grid.ColumnDefinitions>
+													<StackPanel Grid.Column="0">
+														<TextBlock Text="TIME FORMAT" Style="{StaticResource SectionLabel}" />
+														<TextBox x:Name="txtTimeFormat" Style="{StaticResource ModernTextBox}"
+														         FontFamily="Cascadia Mono, Consolas" FontSize="12.5" TextChanged="dateTimeFormat_Changed" />
+													</StackPanel>
+													<StackPanel Grid.Column="2">
+														<TextBlock Text="DATE FORMAT" Style="{StaticResource SectionLabel}" />
+														<TextBox x:Name="txtDateFormat" Style="{StaticResource ModernTextBox}"
+														         FontFamily="Cascadia Mono, Consolas" FontSize="12.5" TextChanged="dateTimeFormat_Changed" />
+													</StackPanel>
+												</Grid>
+												<TextBlock Text="Examples: HH:mm · dddd, dd MMMM yyyy. Names follow the language."
+														   Foreground="{StaticResource MutedBrush}" FontSize="11" TextWrapping="Wrap" />
+											</StackPanel>
+										</Border>
+									</StackPanel>
+								</TabItem>
 
-							<TabItem Header="Network" Style="{StaticResource SettingsTab}">
-								<StackPanel>
-									<TextBlock Text="INTERFACE" Style="{StaticResource SectionLabel}" />
-									<ComboBox x:Name="cmbNetInterface" Margin="0,0,0,16" Style="{StaticResource ModernComboBox}" />
-									<Grid Margin="0">
-										<Grid.ColumnDefinitions>
-											<ColumnDefinition Width="*" />
-											<ColumnDefinition Width="12" />
-											<ColumnDefinition Width="*" />
-										</Grid.ColumnDefinitions>
-										<StackPanel Grid.Column="0">
-											<TextBlock Text="LINK SPEED" Style="{StaticResource SectionLabel}" />
-											<ComboBox x:Name="cmbLinkSpeed" Style="{StaticResource ModernComboBox}" />
-										</StackPanel>
-										<StackPanel Grid.Column="2">
-											<TextBlock Text="UNITS" Style="{StaticResource SectionLabel}" />
-											<ComboBox x:Name="cmbUnits" Style="{StaticResource ModernComboBox}" />
-										</StackPanel>
-									</Grid>
-								</StackPanel>
-							</TabItem>
+								<TabItem Header="Network" Style="{StaticResource SettingsTab}">
+								<TabItem.Tag>
+									<Viewbox Width="16" Height="16" HorizontalAlignment="Left">
+										<Canvas Width="24" Height="24">
+											<Path Stroke="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}"
+											      StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+											      StrokeLineJoin="Round"
+											      Data="M6 9a6 6 0 1 0 12 0A6 6 0 0 0 6 9 M12 3q2 .5 2 6c0 5.5-.667 5.667-2 6m0-12q-2 .5-2 6c0 5.5.667 5.667 2 6M6 9h12M3 20h7m4 0h7m-11 0a2 2 0 1 0 4 0a2 2 0 0 0-4 0m2-5v3" />
+										</Canvas>
+									</Viewbox>
+								</TabItem.Tag>
+									<StackPanel Style="{StaticResource SettingsPage}">
+										<TextBlock Text="ADAPTER" Style="{StaticResource SectionLabel}" />
+										<Border Style="{StaticResource SettingsCard}" Padding="14">
+											<StackPanel>
+												<TextBlock Text="INTERFACE" Style="{StaticResource SectionLabel}" />
+												<ComboBox x:Name="cmbNetInterface" Style="{StaticResource ModernComboBox}" Margin="0,0,0,14" />
+												<Grid>
+													<Grid.ColumnDefinitions>
+														<ColumnDefinition Width="*" />
+														<ColumnDefinition Width="12" />
+														<ColumnDefinition Width="*" />
+													</Grid.ColumnDefinitions>
+													<StackPanel Grid.Column="0">
+														<TextBlock Text="LINK SPEED" Style="{StaticResource SectionLabel}" />
+														<ComboBox x:Name="cmbLinkSpeed" Style="{StaticResource ModernComboBox}" />
+													</StackPanel>
+													<StackPanel Grid.Column="2">
+														<TextBlock Text="UNITS" Style="{StaticResource SectionLabel}" />
+														<ComboBox x:Name="cmbUnits" Style="{StaticResource ModernComboBox}" />
+													</StackPanel>
+												</Grid>
+											</StackPanel>
+										</Border>
+									</StackPanel>
+								</TabItem>
 
-							<TabItem Header="Photos" Style="{StaticResource SettingsTab}">
-								<StackPanel>
-									<TextBlock Text="PHOTO FOLDER" Style="{StaticResource SectionLabel}" />
-									<Grid Margin="0,0,0,8">
-										<Grid.ColumnDefinitions>
-											<ColumnDefinition Width="*" />
-											<ColumnDefinition Width="Auto" />
-										</Grid.ColumnDefinitions>
-										<TextBox Grid.Column="0" x:Name="txtPhotoFolder" Style="{StaticResource ModernTextBox}" />
-										<Button Grid.Column="1" x:Name="btnPhotoFolder" Style="{StaticResource GhostButton}"
-										        Width="80" Height="34" Margin="8,0,0,0" Content="Browse" Click="btnPhotoFolder_Click" />
-									</Grid>
-									<TextBlock Text="Optional captions.txt and captions-offline.txt in that folder add speech bubbles, one per line."
-									           Foreground="{StaticResource MutedBrush}" FontSize="11" TextWrapping="Wrap"
-									           Margin="0,0,0,16" />
-									<TextBlock Text="LOCK SCREEN ANIMATION" Style="{StaticResource SectionLabel}" />
-									<ComboBox x:Name="cmbPhotoAnimation" Margin="0,0,0,16" Style="{StaticResource ModernComboBox}" />
-									<CheckBox x:Name="chkPhotosOnLock" Style="{StaticResource ToggleSwitch}"
-									          Content="Show photos while Windows is locked" Margin="0,0,0,14" />
-									<CheckBox x:Name="chkPhotosOnStop" Margin="0,0,0,14" Style="{StaticResource ToggleSwitch}"
-									          Content="Leave an Offline photo after Stop or shutdown"
-									          ToolTip="Keeps the display on with a dimmed photo instead of turning it off. The picture stays only while the display still gets power." />
-									<CheckBox x:Name="chkCatCaptions" Style="{StaticResource ToggleSwitch}"
-									          Content="Cat speech bubbles" Margin="0"
-									          ToolTip="Built-in texts in Polish or English, following the date language. Captions files in the photo folder replace them." />
-								</StackPanel>
-							</TabItem>
+								<TabItem Header="Photos" Style="{StaticResource SettingsTab}">
+								<TabItem.Tag>
+									<Viewbox Width="16" Height="16" HorizontalAlignment="Left">
+										<Canvas Width="24" Height="24">
+											<Path Fill="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}"
+											      Data="F1 M5 21q-.825 0-1.412-.587T3 19V5q0-.825.588-1.412T5 3h14q.825 0 1.413.588T21 5v14q0 .825-.587 1.413T19 21zm0-2h14V5H5zm1-2h12l-3.75-5l-3 4L9 13zm-1 2V5z" />
+										</Canvas>
+									</Viewbox>
+								</TabItem.Tag>
+									<StackPanel Style="{StaticResource SettingsPage}">
+										<TextBlock Text="PHOTO FOLDER" Style="{StaticResource SectionLabel}" />
+										<Border Style="{StaticResource SettingsCard}" Padding="14,12">
+											<StackPanel>
+												<Grid Margin="0,0,0,8">
+													<Grid.ColumnDefinitions>
+														<ColumnDefinition Width="*" />
+														<ColumnDefinition Width="Auto" />
+													</Grid.ColumnDefinitions>
+													<TextBox Grid.Column="0" x:Name="txtPhotoFolder" Style="{StaticResource ModernTextBox}" />
+													<Button Grid.Column="1" x:Name="btnPhotoFolder" Style="{StaticResource GhostButton}"
+													        Width="80" Height="34" Margin="8,0,0,0" Content="Browse" Click="btnPhotoFolder_Click" />
+												</Grid>
+												<TextBlock Text="Leave empty to show the built-in cat."
+												           Foreground="{StaticResource MutedBrush}" FontSize="11" TextWrapping="Wrap" />
+											</StackPanel>
+										</Border>
+										<TextBlock Text="SCREEN" Style="{StaticResource SectionLabel}" />
+										<Border Style="{StaticResource SettingsCard}">
+											<StackPanel>
+												<CheckBox x:Name="chkPhotosOnLock" Style="{StaticResource ToggleSwitch}"
+														  Content="Show photos while Windows is locked" />
+												<CheckBox x:Name="chkPhotosOnStop" Style="{StaticResource ToggleSwitch}"
+														  Content="Leave an Offline photo when monitoring ends"
+														  Tag="After Stop, exit or shutdown: a photo marked OFFLINE, while the display still gets power." />
+												<Grid Margin="10,6">
+													<Grid.ColumnDefinitions>
+														<ColumnDefinition Width="*" />
+														<ColumnDefinition Width="160" />
+													</Grid.ColumnDefinitions>
+													<TextBlock Text="Lock screen animation" FontSize="13" VerticalAlignment="Center" />
+													<ComboBox Grid.Column="1" x:Name="cmbPhotoAnimation" Style="{StaticResource ModernComboBox}" />
+												</Grid>
+											</StackPanel>
+										</Border>
+										<TextBlock Text="SPEECH BUBBLES" Style="{StaticResource SectionLabel}" />
+										<Border Style="{StaticResource SettingsCard}">
+											<StackPanel>
+												<CheckBox x:Name="chkCatCaptions" Style="{StaticResource ToggleSwitch}"
+														  Content="Cat speech bubbles"
+														  Tag="Built-in texts in Polish or English, following the date language." />
+												<Grid Margin="10,4,10,8">
+													<Grid.ColumnDefinitions>
+														<ColumnDefinition Width="*" />
+														<ColumnDefinition Width="10" />
+														<ColumnDefinition Width="*" />
+													</Grid.ColumnDefinitions>
+													<Button Grid.Column="0" Style="{StaticResource GhostButton}" Height="32" FontSize="13" Content="Edit lock screen texts"
+													        Tag="{x:Static rendering:CaptionFiles.Away}" Click="btnEditCaptions_Click" />
+													<Button Grid.Column="2" Style="{StaticResource GhostButton}" Height="32" FontSize="13" Content="Edit Offline texts"
+													        Tag="{x:Static rendering:CaptionFiles.Offline}" Click="btnEditCaptions_Click" />
+												</Grid>
+												<TextBlock Text="Your texts replace the built-in ones. Same-named files in the photo folder win over both."
+												           Margin="10,0,10,8" Foreground="{StaticResource MutedBrush}" FontSize="11" TextWrapping="Wrap" />
+											</StackPanel>
+										</Border>
+									</StackPanel>
+								</TabItem>
 						</TabControl>
-					</DockPanel>
+
+						<Button x:Name="btnSettingsClose" Grid.Column="1" Style="{StaticResource CaptionButton}" Width="34"
+						        Height="30" Margin="0,14,12,0" HorizontalAlignment="Right" VerticalAlignment="Top"
+						        Click="btnSettingsClose_Click" ToolTip="Close">
+							<TextBlock Text="&#xE8BB;" FontFamily="Segoe MDL2 Assets" FontSize="10" />
+						</Button>
+
+						<Border Grid.Row="1" Grid.Column="1" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0"
+						        Padding="16,12">
+							<StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+								<Button Style="{StaticResource GhostButton}" Width="96" Height="34" Margin="0,0,10,0"
+								        Content="Cancel" IsCancel="True" Click="btnSettingsClose_Click" />
+								<Button Style="{StaticResource AccentButton}" Width="132" Height="34" Content="Save"
+								        Click="btnSaveSettings_Click" />
+							</StackPanel>
+						</Border>
+					</Grid>
 				</Border>
 			</Grid>
 

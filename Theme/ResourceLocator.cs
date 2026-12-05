@@ -9,6 +9,7 @@ public static class ResourceLocator
 	public static string DataRoot => _dataRoot ??= FindDataRoot();
 	public static string ThemesDir => Path.Combine(DataRoot, "themes");
 	public static string FontsDir => Path.Combine(DataRoot, "fonts");
+	public static string DefaultPhoto => Path.Combine(DataRoot, "photos", "default-cat.jpg");
 
 	public static IEnumerable<string> ListThemes()
 	{

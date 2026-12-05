@@ -297,12 +297,12 @@ public sealed class DashboardRenderer : IDisposable
 
 	private string FormatTime(DateTime now)
 	{
-		return SafeFormat(now, TimeFormat, "HH:mm:ss", ResolveCulture());
+		return FormatTime(now, TimeFormat, ResolveCulture());
 	}
 
 	private string FormatDate(DateTime now)
 	{
-		return SafeFormat(now, DateFormat, "ddd, dd MMM", ResolveCulture());
+		return FormatDate(now, DateFormat, ResolveCulture());
 	}
 
 	private CultureInfo ResolveCulture()
@@ -322,6 +322,16 @@ public sealed class DashboardRenderer : IDisposable
 		{
 			return CultureInfo.CurrentCulture;
 		}
+	}
+
+	public static string FormatTime(DateTime now, string? format, CultureInfo culture)
+	{
+		return SafeFormat(now, format, "HH:mm:ss", culture);
+	}
+
+	public static string FormatDate(DateTime now, string? format, CultureInfo culture)
+	{
+		return SafeFormat(now, format, "ddd, dd MMM", culture);
 	}
 
 	private static string SafeFormat(DateTime now, string? format, string fallback, CultureInfo culture)

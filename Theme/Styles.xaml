@@ -26,18 +26,23 @@
 	<SolidColorBrush x:Key="DiskAccentBrush" Color="#FFB450" />
 	<SolidColorBrush x:Key="NetAccentBrush" Color="#FF6E96" />
 
+	<!-- WPF draws it only after keyboard navigation, so a mouse click leaves no mark behind. -->
+	<Style x:Key="KeyboardFocus">
+		<Setter Property="Control.Template">
+			<Setter.Value>
+				<ControlTemplate>
+					<Rectangle Stroke="{StaticResource AccentBrush}" StrokeThickness="1" RadiusX="8" RadiusY="8"
+					           SnapsToDevicePixels="True" />
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
 	<Style x:Key="SectionLabel" TargetType="TextBlock">
 		<Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
 		<Setter Property="FontSize" Value="11" />
 		<Setter Property="FontWeight" Value="SemiBold" />
 		<Setter Property="Margin" Value="2,0,0,6" />
-	</Style>
-
-	<Style x:Key="GroupHeader" TargetType="TextBlock">
-		<Setter Property="Foreground" Value="{StaticResource TextBrush}" />
-		<Setter Property="FontSize" Value="13" />
-		<Setter Property="FontWeight" Value="Bold" />
-		<Setter Property="Margin" Value="0,0,0,12" />
 	</Style>
 
 	<Style x:Key="AccentButton" TargetType="Button">
@@ -336,29 +341,46 @@
 		<Setter Property="Foreground" Value="{StaticResource TextBrush}" />
 		<Setter Property="FontSize" Value="13" />
 		<Setter Property="Cursor" Value="Hand" />
+		<Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocus}" />
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="CheckBox">
-					<Grid>
-						<Grid.ColumnDefinitions>
-							<ColumnDefinition Width="*" />
-							<ColumnDefinition Width="Auto" />
-						</Grid.ColumnDefinitions>
-						<ContentPresenter Grid.Column="0" VerticalAlignment="Center"
-						                  TextElement.Foreground="{StaticResource TextBrush}" />
-						<Border Grid.Column="1" x:Name="track" Width="42" Height="24" CornerRadius="12">
-							<Border.Background>
-								<SolidColorBrush x:Name="trackFill" Color="{StaticResource SurfaceHoverColor}" />
-							</Border.Background>
-							<Ellipse x:Name="knob" Width="18" Height="18" Fill="White"
-							         HorizontalAlignment="Left" Margin="3,0,0,0">
-								<Ellipse.RenderTransform>
-									<TranslateTransform x:Name="knobOffset" X="0" />
-								</Ellipse.RenderTransform>
-							</Ellipse>
-						</Border>
-					</Grid>
+					<!-- A whole clickable row; Tag holds an optional description shown under the label. -->
+					<Border x:Name="row" Background="Transparent" CornerRadius="8" Padding="10,8">
+						<Grid>
+							<Grid.ColumnDefinitions>
+								<ColumnDefinition Width="*" />
+								<ColumnDefinition Width="Auto" />
+							</Grid.ColumnDefinitions>
+							<StackPanel Grid.Column="0" Margin="0,0,16,0" VerticalAlignment="Center">
+								<ContentPresenter TextElement.Foreground="{StaticResource TextBrush}" />
+								<TextBlock x:Name="hint" Text="{TemplateBinding Tag}" FontSize="11" Margin="0,2,0,0"
+								           Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" />
+							</StackPanel>
+							<Border Grid.Column="1" x:Name="track" Width="42" Height="24" CornerRadius="12"
+							        VerticalAlignment="Center">
+								<Border.Background>
+									<SolidColorBrush x:Name="trackFill" Color="#333B4D" />
+								</Border.Background>
+								<Ellipse x:Name="knob" Width="18" Height="18" Fill="White"
+								         HorizontalAlignment="Left" Margin="3,0,0,0">
+									<Ellipse.RenderTransform>
+										<TranslateTransform x:Name="knobOffset" X="0" />
+									</Ellipse.RenderTransform>
+								</Ellipse>
+							</Border>
+						</Grid>
+					</Border>
 					<ControlTemplate.Triggers>
+						<Trigger Property="Tag" Value="{x:Null}">
+							<Setter TargetName="hint" Property="Visibility" Value="Collapsed" />
+						</Trigger>
+						<Trigger Property="IsMouseOver" Value="True">
+							<Setter TargetName="row" Property="Background" Value="{StaticResource SurfaceHoverBrush}" />
+						</Trigger>
+						<Trigger Property="IsEnabled" Value="False">
+							<Setter TargetName="row" Property="Opacity" Value="0.4" />
+						</Trigger>
 						<Trigger Property="IsChecked" Value="True">
 							<Trigger.EnterActions>
 								<BeginStoryboard>
@@ -384,7 +406,7 @@
 											</DoubleAnimation.EasingFunction>
 										</DoubleAnimation>
 										<ColorAnimation Storyboard.TargetName="trackFill" Storyboard.TargetProperty="Color"
-										                To="{StaticResource SurfaceHoverColor}" Duration="0:0:0.15" />
+										                To="#333B4D" Duration="0:0:0.15" />
 									</Storyboard>
 								</BeginStoryboard>
 							</Trigger.ExitActions>
@@ -467,16 +489,23 @@
 		</Setter>
 	</Style>
 
+	<!-- Settings sidebar entry; Tag holds the icon: a Segoe MDL2 Assets glyph or an element. -->
 	<Style x:Key="SettingsTab" TargetType="TabItem">
 		<Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
 		<Setter Property="FontSize" Value="13" />
 		<Setter Property="FontWeight" Value="SemiBold" />
 		<Setter Property="Cursor" Value="Hand" />
+		<Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocus}" />
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="TabItem">
-					<Border x:Name="bd" Background="Transparent" CornerRadius="10" Padding="14,10" Margin="0,0,0,4">
-						<ContentPresenter ContentSource="Header" />
+					<Border x:Name="bd" Background="Transparent" CornerRadius="9" Margin="0,0,0,3" Height="38">
+						<StackPanel Orientation="Horizontal" Margin="13,0,8,0" VerticalAlignment="Center">
+							<ContentPresenter x:Name="icon" Content="{TemplateBinding Tag}" Width="24"
+							                  TextElement.FontFamily="Segoe MDL2 Assets" TextElement.FontSize="14"
+							                  VerticalAlignment="Center" />
+							<ContentPresenter ContentSource="Header" VerticalAlignment="Center" />
+						</StackPanel>
 					</Border>
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsMouseOver" Value="True">
@@ -485,6 +514,7 @@
 						</Trigger>
 						<Trigger Property="IsSelected" Value="True">
 							<Setter TargetName="bd" Property="Background" Value="{StaticResource SurfaceHoverBrush}" />
+							<Setter TargetName="icon" Property="TextElement.Foreground" Value="{StaticResource AccentBrush}" />
 							<Setter Property="Foreground" Value="{StaticResource TextBrush}" />
 						</Trigger>
 					</ControlTemplate.Triggers>
@@ -493,7 +523,7 @@
 		</Setter>
 	</Style>
 
-	<!-- Tabs on the left; a page taller than the dialog scrolls instead of being cut off. -->
+	<!-- Tabs on the left, the page title above the content; a page taller than the dialog scrolls. -->
 	<Style x:Key="SettingsTabs" TargetType="TabControl">
 		<Setter Property="Foreground" Value="{StaticResource TextBrush}" />
 		<Setter Property="Template">
@@ -501,19 +531,52 @@
 				<ControlTemplate TargetType="TabControl">
 					<Grid>
 						<Grid.ColumnDefinitions>
-							<ColumnDefinition Width="150" />
-							<ColumnDefinition Width="24" />
+							<ColumnDefinition Width="172" />
 							<ColumnDefinition Width="*" />
 						</Grid.ColumnDefinitions>
-						<StackPanel Grid.Column="0" IsItemsHost="True" />
-						<ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" Focusable="False">
+						<Grid.RowDefinitions>
+							<RowDefinition Height="58" />
+							<RowDefinition Height="*" />
+						</Grid.RowDefinitions>
+						<StackPanel Grid.Column="0" Grid.Row="1" Margin="10,0" IsItemsHost="True" />
+						<TextBlock Grid.Column="1" Margin="18,0,60,0" VerticalAlignment="Center" FontSize="16"
+						           FontWeight="Bold"
+						           Text="{Binding SelectedItem.Header, RelativeSource={RelativeSource TemplatedParent}}" />
+						<ScrollViewer Grid.Column="1" Grid.Row="1" VerticalScrollBarVisibility="Auto" Focusable="False">
 							<ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent"
-							                  Margin="0,0,6,0" />
+							                  Margin="16,0,16,4" />
 						</ScrollViewer>
 					</Grid>
 				</ControlTemplate>
 			</Setter.Value>
 		</Setter>
+	</Style>
+
+	<!-- A settings page fades and slides in every time its tab is opened. -->
+	<Style x:Key="SettingsPage" TargetType="StackPanel">
+		<Style.Triggers>
+			<EventTrigger RoutedEvent="FrameworkElement.Loaded">
+				<BeginStoryboard>
+					<Storyboard>
+						<DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.18" />
+						<ThicknessAnimation Storyboard.TargetProperty="Margin" From="0,10,0,0" To="0" Duration="0:0:0.22">
+							<ThicknessAnimation.EasingFunction>
+								<CubicEase EasingMode="EaseOut" />
+							</ThicknessAnimation.EasingFunction>
+						</ThicknessAnimation>
+					</Storyboard>
+				</BeginStoryboard>
+			</EventTrigger>
+		</Style.Triggers>
+	</Style>
+
+	<Style x:Key="SettingsCard" TargetType="Border">
+		<Setter Property="Background" Value="#1A1F29" />
+		<Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+		<Setter Property="BorderThickness" Value="1" />
+		<Setter Property="CornerRadius" Value="12" />
+		<Setter Property="Padding" Value="4" />
+		<Setter Property="Margin" Value="0,0,0,12" />
 	</Style>
 
 </ResourceDictionary>

@@ -17,7 +17,6 @@ public sealed class MonitorService : IDisposable
 	private const int BandHeight = 16;
 	private const int PhotoStepMs = 1000;
 	private const int PhotoSeconds = 60;
-	private const int OfflineBrightness = 20;
 	private const int ReconnectDelayMs = 5000;
 	private readonly object _gate = new();
 
@@ -403,7 +402,7 @@ public sealed class MonitorService : IDisposable
 
 		int w = screen.Width;
 		int h = screen.Height;
-		using PhotoSceneRenderer renderer = CreatePhotoRenderer(w, h, photos, settings);
+		using PhotoSceneRenderer renderer = CreatePhotoRenderer(w, h, settings);
 		byte[] bufferA = new byte[w * h * 2];
 		byte[] bufferB = new byte[w * h * 2];
 		byte[]? prev = null;
@@ -431,24 +430,27 @@ public sealed class MonitorService : IDisposable
 		}
 	}
 
-	private static PhotoSceneRenderer CreatePhotoRenderer(int width, int height, PhotoGallery photos, MonitorSettings settings)
+	private static PhotoSceneRenderer CreatePhotoRenderer(int width, int height, MonitorSettings settings)
 	{
 		CultureInfo culture = DashboardRenderer.ResolveCulture(settings.DateCulture);
-		string[] away = photos.ReadCaptions("captions.txt");
-		string[] offline = photos.ReadCaptions("captions-offline.txt");
-		if (settings.CatCaptions)
-		{
-			away = away.Length > 0 ? away : CatCaptions.Away(culture);
-			offline = offline.Length > 0 ? offline : CatCaptions.Offline(culture);
-		}
-
 		return new PhotoSceneRenderer(width, height)
 		{
 			Culture = culture,
 			Animation = settings.PhotoAnimation,
-			AwayCaptions = away,
-			OfflineCaptions = offline
+			AwayCaptions = ResolveCaptions(settings, CaptionFiles.Away, CatCaptions.Away(culture)),
+			OfflineCaptions = ResolveCaptions(settings, CaptionFiles.Offline, CatCaptions.Offline(culture))
 		};
+	}
+
+	// A file in the photo folder wins over the one in the data folder, and both win over the built-in texts.
+	private static string[] ResolveCaptions(MonitorSettings settings, string fileName, string[] builtIn)
+	{
+		string[] captions = CaptionFiles.Read(settings.PhotoFolder, fileName);
+		if (captions.Length == 0)
+			captions = CaptionFiles.Read(SettingsStore.DataDirectory, fileName);
+		if (captions.Length == 0 && settings.CatCaptions)
+			captions = builtIn;
+		return captions;
 	}
 
 	// A photo that cannot be decoded is dropped, so the gallery empties instead of failing forever.
@@ -476,13 +478,12 @@ public sealed class MonitorService : IDisposable
 		if (!photos.HasPhotos)
 			return false;
 
-		using PhotoSceneRenderer renderer = CreatePhotoRenderer(screen.Width, screen.Height, photos, settings);
+		using PhotoSceneRenderer renderer = CreatePhotoRenderer(screen.Width, screen.Height, settings);
 		if (!TryLoadPhoto(renderer, photos))
 			return false;
 
 		Bitmap frame = renderer.RenderOffline(DateTime.Now);
 		screen.DisplayBitmap(frame);
-		screen.SetBrightness(Math.Min(_brightness, OfflineBrightness));
 		FrameRendered?.Invoke(frame);
 		return true;
 	}

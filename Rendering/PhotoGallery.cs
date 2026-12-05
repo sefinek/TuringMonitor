@@ -1,22 +1,28 @@
 using System.IO;
 using TuringMonitor.Logging;
+using TuringMonitor.Theme;
 
 namespace TuringMonitor.Rendering;
 
 // Photos from a user folder, served in random order without repeats until all have been shown.
+// Without a chosen folder the bundled photo is used.
 public sealed class PhotoGallery
 {
 	private static readonly string[] Extensions = { ".jpg", ".jpeg", ".png", ".bmp" };
 
-	private readonly string _folder;
 	private readonly List<string> _files = new();
 	private readonly Queue<string> _bag = new();
 
 	public PhotoGallery(string folder)
 	{
-		_folder = folder;
 		if (string.IsNullOrWhiteSpace(folder))
+		{
+			if (File.Exists(ResourceLocator.DefaultPhoto))
+				_files.Add(ResourceLocator.DefaultPhoto);
+			else
+				AppLog.Warn($"The built-in photo is missing: '{ResourceLocator.DefaultPhoto}'");
 			return;
+		}
 
 		try
 		{
@@ -46,26 +52,6 @@ public sealed class PhotoGallery
 		}
 
 		return _bag.TryDequeue(out string? next) ? next : null;
-	}
-
-	// Optional speech bubble texts kept next to the photos, one per line.
-	public string[] ReadCaptions(string fileName)
-	{
-		if (string.IsNullOrWhiteSpace(_folder))
-			return [];
-
-		string path = Path.Combine(_folder, fileName);
-		try
-		{
-			return File.Exists(path)
-				? File.ReadAllLines(path).Select(l => l.Trim()).Where(l => l.Length > 0).ToArray()
-				: [];
-		}
-		catch (Exception ex)
-		{
-			AppLog.Warn($"Failed to read '{path}': {ex.Message}");
-			return [];
-		}
 	}
 
 	public void Remove(string file)

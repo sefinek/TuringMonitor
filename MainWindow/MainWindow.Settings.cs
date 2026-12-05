@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Net.NetworkInformation;
 using System.Windows;
@@ -112,12 +113,31 @@ public partial class MainWindow
 
 	private void btnSettings_Click(object sender, RoutedEventArgs e)
 	{
+		UpdateDateTimePreview();
 		settingsOverlay.Visibility = Visibility.Visible;
 	}
 
+	// Closing without saving discards the edits, so they do not reappear or get saved later.
 	private void btnSettingsClose_Click(object sender, RoutedEventArgs e)
 	{
 		settingsOverlay.Visibility = Visibility.Collapsed;
+		LoadSettingsForm();
+	}
+
+	private void dateTimeFormat_Changed(object sender, RoutedEventArgs e)
+	{
+		UpdateDateTimePreview();
+	}
+
+	private void UpdateDateTimePreview()
+	{
+		if (lblDatePreview is null || txtDateFormat is null)
+			return;
+
+		CultureInfo culture = DashboardRenderer.ResolveCulture((cmbLocale.SelectedItem as LocaleOption)?.Culture ?? "");
+		DateTime now = DateTime.Now;
+		lblTimePreview.Text = DashboardRenderer.FormatTime(now, txtTimeFormat.Text, culture);
+		lblDatePreview.Text = DashboardRenderer.FormatDate(now, txtDateFormat.Text, culture);
 	}
 
 	private void btnFolder_Click(object sender, RoutedEventArgs e)
@@ -141,6 +161,20 @@ public partial class MainWindow
 			dialog.InitialDirectory = txtPhotoFolder.Text;
 		if (dialog.ShowDialog(this) == true)
 			txtPhotoFolder.Text = dialog.FolderName;
+	}
+
+	private void btnEditCaptions_Click(object sender, RoutedEventArgs e)
+	{
+		try
+		{
+			string path = CaptionFiles.EnsureExists(SettingsStore.DataDirectory, (string)((Button)sender).Tag);
+			// Going through Explorer keeps the editor unelevated when the app itself runs as administrator.
+			Process.Start("explorer.exe", $"\"{path}\"");
+		}
+		catch (Exception ex)
+		{
+			AppLog.Error(ex, "Failed to open the captions file");
+		}
 	}
 
 	private void btnRefresh_Click(object sender, RoutedEventArgs e)
@@ -253,11 +287,26 @@ public partial class MainWindow
 		SelectOrDefault<OrientationOption>(cmbOrientation, o => o.Value == _settings.Orientation);
 		SelectOrDefault<IntervalOption>(cmbInterval, i => i.Ms == _settings.IntervalMs);
 
+		LoadSettingsForm();
+		RefreshAutostartUi();
+
+		// A missing theme falls back to the dashboard chosen last.
+		ThemeItem[] items = cmbTheme.Items.OfType<ThemeItem>().ToArray();
+		cmbTheme.SelectedItem = items.FirstOrDefault(t => !t.IsDashboard && t.Name == _settings.ThemeName)
+		                        ?? items.FirstOrDefault(t => t.DashboardStyle == _settings.DashboardStyle)
+		                        ?? items.First(t => t.DashboardStyle == DashboardRenderer.LargeStyle);
+
+		if (_settings.StartMinimized)
+			WindowState = WindowState.Minimized;
+	}
+
+	// The fields of the settings dialog.
+	private void LoadSettingsForm()
+	{
 		chkResetOnStartup.IsChecked = _settings.ResetOnStartup;
 		chkStartMinimized.IsChecked = _settings.StartMinimized;
 		chkAutostart.IsChecked = _settings.Autostart;
 		chkAutostartAdmin.IsChecked = _settings.AutostartAsAdmin;
-		RefreshAutostartUi();
 		chkAutoStartMonitor.IsChecked = _settings.StartMonitoringOnLaunch;
 		chkExitWhenNoEthernet.IsChecked = _settings.ExitWhenNoEthernet;
 		chkExitWhenAway.IsChecked = _settings.ExitWhenAway;
@@ -281,15 +330,6 @@ public partial class MainWindow
 
 		SelectOrDefault<DiskOption>(cmbDisk, d => d.Root == _settings.DiskDrive);
 		_settings.DiskDrive = (cmbDisk.SelectedItem as DiskOption)?.Root ?? "";
-
-		// A missing theme falls back to the dashboard chosen last.
-		ThemeItem[] items = cmbTheme.Items.OfType<ThemeItem>().ToArray();
-		cmbTheme.SelectedItem = items.FirstOrDefault(t => !t.IsDashboard && t.Name == _settings.ThemeName)
-		                        ?? items.FirstOrDefault(t => t.DashboardStyle == _settings.DashboardStyle)
-		                        ?? items.First(t => t.DashboardStyle == DashboardRenderer.LargeStyle);
-
-		if (_settings.StartMinimized)
-			WindowState = WindowState.Minimized;
 	}
 
 	private static void SelectOrDefault<T>(ComboBox combo, Func<T, bool> predicate) where T : class

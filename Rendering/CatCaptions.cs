@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace TuringMonitor.Rendering;
 
-// Opt-in speech bubbles for photo screens; captions files in the photo folder take precedence.
+// Built-in speech bubbles for photo screens; the user's captions files take precedence.
 public static class CatCaptions
 {
 	private static readonly string[] AwayEn =
