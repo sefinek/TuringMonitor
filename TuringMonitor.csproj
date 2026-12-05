@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
 		<OutputType>WinExe</OutputType>
-		<TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+		<TargetFramework>net11.0-windows10.0.26100.0</TargetFramework>
 		<RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
 		<RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
 		<UseWPF>true</UseWPF>
@@ -42,8 +42,8 @@
 	<ItemGroup>
 		<PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
 		<PackageReference Include="NLog" Version="6.2.2" />
-		<PackageReference Include="System.IO.Ports" Version="10.0.15" />
-		<PackageReference Include="System.Management" Version="10.0.15" />
+		<PackageReference Include="System.IO.Ports" Version="11.0.0" />
+		<PackageReference Include="System.Management" Version="11.0.0" />
 		<PackageReference Include="YamlDotNet" Version="18.1.0" />
 	</ItemGroup>
 

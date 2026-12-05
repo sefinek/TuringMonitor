@@ -23,7 +23,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
 
       - name: Read version
         id: version
@@ -78,4 +78,4 @@ jobs:
         run: >
           gh release create "$GITHUB_REF_NAME" artifacts/*.zip
           --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --draft --generate-notes
-          --notes "Choose the \`standalone\` version if you do not have the .NET 10 Desktop Runtime installed. In most cases the standard version is recommended."
+          --notes "Choose the \`standalone\` version if you do not have the .NET 11 Desktop Runtime installed. In most cases the standard version is recommended."
