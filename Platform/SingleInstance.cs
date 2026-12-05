@@ -9,7 +9,7 @@ public sealed class SingleInstance : IDisposable
 
 	public SingleInstance()
 	{
-		_handle = new EventWaitHandle(false, EventResetMode.AutoReset, EventName, out var createdNew);
+		_handle = new EventWaitHandle(false, EventResetMode.AutoReset, EventName, out bool createdNew);
 
 		if (!createdNew)
 			_handle.Set();

@@ -12,7 +12,6 @@ public sealed class ThemePainter : IDisposable
 	private readonly Dictionary<(int X, int Y), (Bitmap Bitmap, Graphics Graphics)> _barSurfaces = new();
 
 	private readonly Graphics _canvasGraphics;
-	private readonly object _canvasLock = new();
 	private readonly FontCache _fonts = new();
 	private readonly Dictionary<string, Bitmap> _images = new();
 	private readonly Dictionary<(int X, int Y), Rectangle> _lastTextRect = new();
@@ -78,7 +77,7 @@ public sealed class ThemePainter : IDisposable
 	{
 		Bitmap source = LoadImage(path);
 		Bitmap bitmap = source;
-		var owns = false;
+		bool owns = false;
 
 		if (width > 0 && height > 0 && (width != source.Width || height != source.Height))
 		{
@@ -114,17 +113,17 @@ public sealed class ThemePainter : IDisposable
 		path.AddString(text, font.FontFamily, (int)font.Style, fontSize, new PointF(0, 0), StringFormat.GenericTypographic);
 		RectangleF ink = path.GetBounds();
 
-		var contentW = (int)Math.Ceiling(ink.Width);
-		var contentH = (int)Math.Ceiling(ink.Height);
-		var boxW = width > 0 ? width : contentW + 1;
-		var boxH = height > 0 ? height : contentH + 1;
+		int contentW = (int)Math.Ceiling(ink.Width);
+		int contentH = (int)Math.Ceiling(ink.Height);
+		int boxW = width > 0 ? width : contentW + 1;
+		int boxH = height > 0 ? height : contentH + 1;
 		if (boxW <= 0 || boxH <= 0)
 			return;
 
-		var ah = anchor.Length > 0 ? anchor[0] : 'l';
-		var av = anchor.Length > 1 ? anchor[1] : 't';
-		var left = x - (ah == 'm' ? boxW / 2 : ah == 'r' ? boxW : 0);
-		var top = y - (av == 'm' ? boxH / 2 : av is 'b' or 's' or 'd' ? boxH : 0);
+		char ah = anchor.Length > 0 ? anchor[0] : 'l';
+		char av = anchor.Length > 1 ? anchor[1] : 't';
+		int left = x - (ah == 'm' ? boxW / 2 : ah == 'r' ? boxW : 0);
+		int top = y - (av == 'm' ? boxH / 2 : av is 'b' or 's' or 'd' ? boxH : 0);
 
 		var current = new Rectangle(left, top, boxW, boxH);
 		Rectangle region = current;
@@ -132,14 +131,14 @@ public sealed class ThemePainter : IDisposable
 			region = Rectangle.Union(current, previous);
 		_lastTextRect[(x, y)] = current;
 
-		var originX = Math.Max(0, region.X);
-		var originY = Math.Max(0, region.Y);
-		var canvasW = region.Right - originX;
-		var canvasH = region.Bottom - originY;
+		int originX = Math.Max(0, region.X);
+		int originY = Math.Max(0, region.Y);
+		int canvasW = region.Right - originX;
+		int canvasH = region.Bottom - originY;
 		if (canvasW <= 0 || canvasH <= 0)
 			return;
 
-		var alignDx = align == "center" ? (boxW - contentW) / 2f
+		float alignDx = align == "center" ? (boxW - contentW) / 2f
 			: align == "right" ? boxW - contentW : 0f;
 
 		(Bitmap bitmap, Graphics g) = RentSurface(_textSurfaces, (x, y), canvasW, canvasH);
@@ -172,11 +171,11 @@ public sealed class ThemePainter : IDisposable
 		if (radius <= 0 || barWidth <= 0)
 			return;
 
-		var diameter = radius * 2;
+		int diameter = radius * 2;
 		value = Math.Clamp(value, minValue, maxValue);
-		var fraction = maxValue > minValue ? (value - minValue) / (maxValue - minValue) : 0;
-		var innerRadius = Math.Max(0, radius - barWidth);
-		var span = AngularSpan(angleStart, angleEnd, clockwise);
+		double fraction = maxValue > minValue ? (value - minValue) / (maxValue - minValue) : 0;
+		int innerRadius = Math.Max(0, radius - barWidth);
+		double span = AngularSpan(angleStart, angleEnd, clockwise);
 
 		(int, string, int) radialSig = ((int)Math.Round(span * fraction * 10.0), text ?? string.Empty, barColor.ToArgb());
 		if (_radialSig.TryGetValue((xc, yc), out (int Sweep, string Text, int Color) prevRadial) && prevRadial == radialSig)
@@ -214,9 +213,9 @@ public sealed class ThemePainter : IDisposable
 
 	private static double AngularSpan(double angleStart, double angleEnd, bool clockwise)
 	{
-		var start = ((angleStart % 360) + 360) % 360;
-		var end = ((angleEnd % 360) + 360) % 360;
-		var span = clockwise
+		double start = ((angleStart % 360) + 360) % 360;
+		double end = ((angleEnd % 360) + 360) % 360;
+		double span = clockwise
 			? end <= start ? 360 - start + end : end - start
 			: start <= end
 				? 360 - end + start
@@ -232,8 +231,8 @@ public sealed class ThemePainter : IDisposable
 		if (sweep > 360)
 			sweep = 360;
 
-		var signedSweep = (float)(clockwise ? sweep : -sweep);
-		var start = (float)startAngle;
+		float signedSweep = (float)(clockwise ? sweep : -sweep);
+		float start = (float)startAngle;
 		var outer = new RectangleF(0, 0, diameter - 1, diameter - 1);
 
 		using var brush = new SolidBrush(color);
@@ -247,7 +246,7 @@ public sealed class ThemePainter : IDisposable
 			return;
 		}
 
-		var inset = outerRadius - innerRadius;
+		int inset = outerRadius - innerRadius;
 		var inner = new RectangleF(inset, inset, diameter - 1 - 2 * inset, diameter - 1 - 2 * inset);
 
 		using var path = new GraphicsPath();
@@ -273,9 +272,9 @@ public sealed class ThemePainter : IDisposable
 			return;
 
 		value = Math.Clamp(value, minValue, maxValue);
-		var fraction = maxValue > minValue ? (value - minValue) / (maxValue - minValue) : 0;
+		double fraction = maxValue > minValue ? (value - minValue) / (maxValue - minValue) : 0;
 
-		var fill = width > height ? (int)(fraction * width) - 1 : (int)(fraction * height) - 1;
+		int fill = width > height ? (int)(fraction * width) - 1 : (int)(fraction * height) - 1;
 		(int fill, int) barSig = (fill, barColor.ToArgb());
 		if (_barSig.TryGetValue((x, y), out (int Fill, int Color) prevBar) && prevBar == barSig)
 			return;
@@ -313,10 +312,7 @@ public sealed class ThemePainter : IDisposable
 
 	private void Blit(Bitmap bitmap, int x, int y)
 	{
-		lock (_canvasLock)
-		{
-			_canvasGraphics.DrawImage(bitmap, x, y, bitmap.Width, bitmap.Height);
-		}
+		_canvasGraphics.DrawImage(bitmap, x, y, bitmap.Width, bitmap.Height);
 
 		_screen?.DisplayBitmap(bitmap, x, y);
 	}

@@ -25,11 +25,6 @@ public static class AutostartManager
 	// supports it directly. Query/Delete stay on schtasks.exe since it already handles those fine.
 	private static readonly string RegisterScriptPath = Path.Combine(ResourceLocator.DataRoot, "scripts", "autostart-register.ps1");
 
-	public static bool IsEnabled()
-	{
-		return IsRegistryEnabled() || IsAdminEnabled();
-	}
-
 	public static bool IsAdminEnabled()
 	{
 		return IsTaskRegistered();
@@ -61,7 +56,7 @@ public static class AutostartManager
 		}
 	}
 
-	private static bool IsRegistryEnabled()
+	public static bool IsEnabled()
 	{
 		try
 		{
@@ -80,7 +75,7 @@ public static class AutostartManager
 		using RegistryKey key = Registry.CurrentUser.OpenSubKey(RunKey, true)
 		                        ?? Registry.CurrentUser.CreateSubKey(RunKey);
 
-		var exePath = Environment.ProcessPath;
+		string? exePath = Environment.ProcessPath;
 		if (!string.IsNullOrEmpty(exePath))
 			key.SetValue(ValueName, $"\"{exePath}\"");
 	}
@@ -103,7 +98,7 @@ public static class AutostartManager
 				RedirectStandardOutput = true,
 				RedirectStandardError = true
 			};
-			using Process? process = Process.Start(psi);
+			using var process = Process.Start(psi);
 			process?.WaitForExit(5000);
 			return process?.ExitCode == 0;
 		}
@@ -115,15 +110,15 @@ public static class AutostartManager
 
 	private static void CreateElevatedTask()
 	{
-		var exePath = Environment.ProcessPath;
+		string? exePath = Environment.ProcessPath;
 		if (string.IsNullOrEmpty(exePath))
 			throw new InvalidOperationException("Could not resolve the application path.");
 
 		if (!File.Exists(RegisterScriptPath))
 			throw new InvalidOperationException($"Missing autostart script: {RegisterScriptPath}");
 
-		var args = "-NoProfile -ExecutionPolicy Bypass -File "
-		           + $"\"{RegisterScriptPath}\" -TaskName \"{TaskName}\" -ExePath \"{exePath}\" -Description \"{TaskDescription}\"";
+		string args = "-NoProfile -ExecutionPolicy Bypass -File "
+		              + $"\"{RegisterScriptPath}\" -TaskName \"{TaskName}\" -ExePath \"{exePath}\" -Description \"{TaskDescription}\"";
 		RunElevated("powershell.exe", args, "register the elevated autostart task");
 	}
 

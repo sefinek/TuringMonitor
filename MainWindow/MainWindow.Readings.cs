@@ -47,6 +47,13 @@ public partial class MainWindow
 		_readingsLoop = Task.Run(() => ReadingsLoop(token));
 	}
 
+	private void StopReadingsLoop()
+	{
+		_readingsCts?.Cancel();
+		_readingsLoop?.Wait(2000);
+		_readingsCts?.Dispose();
+	}
+
 	private void ReadingsLoop(CancellationToken token)
 	{
 		SensorHub? hub = null;
@@ -56,11 +63,9 @@ public partial class MainWindow
 			{
 				if (_readingsActive && !_service.IsRunning)
 				{
-					hub ??= new SensorHub(false)
-					{
-						NetInterfaceId = _settings.NetInterface,
-						DiskRoot = _settings.DiskDrive
-					};
+					hub ??= new SensorHub(false);
+					hub.NetInterfaceId = _settings.NetInterface;
+					hub.DiskRoot = _settings.DiskDrive;
 					SystemStats stats = hub.Read();
 					_lastStats = stats;
 					Dispatcher.BeginInvoke(() =>
@@ -93,7 +98,7 @@ public partial class MainWindow
 	{
 		rdCpuName.Text = s.CpuName;
 		rdCpuLoad.Text = $"{s.CpuLoadPercent:0} %";
-		rdCpuClock.Text = s.CpuClockMhz > 0 ? $"{s.CpuClockMhz / 1000.0:0.00} GHz" : "—";
+		rdCpuClock.Text = s.CpuClockMhz > 0 ? $"{s.CpuClockMhz / 1000.0:0.00} GHz" : "-";
 		rdCpuTemp.Text = s.CpuTempAvailable ? $"{s.CpuTempC:0} °C" : "n/a";
 
 		rdGpuName.Text = s.GpuAvailable ? s.GpuName : "GPU (none)";
@@ -112,7 +117,7 @@ public partial class MainWindow
 		rdNetDown.Text = NetRateFormatter.Format(s.NetDownKbps, _settings.NetUnits);
 		rdNetUp.Text = NetRateFormatter.Format(s.NetUpKbps, _settings.NetUnits);
 
-		var link = _settings.NetLinkMbps > 0 ? _settings.NetLinkMbps : (int)Math.Round(s.NetLinkMbps);
+		int link = _settings.NetLinkMbps > 0 ? _settings.NetLinkMbps : (int)Math.Round(s.NetLinkMbps);
 		rdNetLink.Text = link > 0
 			? $"{link} Mb/s ({(_settings.NetLinkMbps > 0 ? "manual" : "auto")})"
 			: "unknown";

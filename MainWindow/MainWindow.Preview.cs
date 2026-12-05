@@ -18,8 +18,8 @@ public partial class MainWindow
 
 	private void ShowThemePreview()
 	{
-		var theme = SelectedThemeName();
-		var path = string.IsNullOrEmpty(theme) ? null : ResourceLocator.ThemePreview(theme);
+		string theme = SelectedThemeName();
+		string? path = string.IsNullOrEmpty(theme) ? null : ResourceLocator.ThemePreview(theme);
 
 		if (path is not null)
 		{
@@ -44,14 +44,14 @@ public partial class MainWindow
 		if (!_previewActive || _previewFrozen)
 			return;
 
-		var width = bitmap.Width;
-		var height = bitmap.Height;
+		int width = bitmap.Width;
+		int height = bitmap.Height;
 		BitmapData data = bitmap.LockBits(new Drawing.Rectangle(0, 0, width, height),
 			ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
-		var stride = data.Stride;
-		var size = stride * height;
+		int stride = data.Stride;
+		int size = stride * height;
 
-		var buffer = _previewBuffer?.Length == size ? _previewBuffer : new byte[size];
+		byte[] buffer = _previewBuffer?.Length == size ? _previewBuffer : new byte[size];
 		try
 		{
 			Marshal.Copy(data.Scan0, buffer, 0, size);

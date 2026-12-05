@@ -13,7 +13,7 @@ public static class ColorParser
 				return ParseString(text, fallback);
 			case IEnumerable<object> list:
 			{
-				var parts = list.Select(v => v?.ToString() ?? string.Empty).ToArray();
+				string[] parts = list.Select(v => v?.ToString() ?? string.Empty).ToArray();
 				return FromParts(parts, fallback);
 			}
 			default:
@@ -26,7 +26,7 @@ public static class ColorParser
 		text = text.Trim();
 		if (text.StartsWith('#'))
 		{
-			if (int.TryParse(text.AsSpan(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var hex))
+			if (int.TryParse(text.AsSpan(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int hex))
 				return Color.FromArgb(unchecked((int)(0xFF000000 | (uint)hex)));
 			return fallback;
 		}
@@ -37,10 +37,12 @@ public static class ColorParser
 	private static Color FromParts(string[] parts, Color fallback)
 	{
 		if (parts.Length >= 3
-		    && int.TryParse(parts[0].Trim(), out var r)
-		    && int.TryParse(parts[1].Trim(), out var g)
-		    && int.TryParse(parts[2].Trim(), out var b))
+		    && int.TryParse(parts[0].Trim(), out int r)
+		    && int.TryParse(parts[1].Trim(), out int g)
+		    && int.TryParse(parts[2].Trim(), out int b))
+		{
 			return Color.FromArgb(Clamp(r), Clamp(g), Clamp(b));
+		}
 
 		return fallback;
 	}

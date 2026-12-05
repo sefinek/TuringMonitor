@@ -80,8 +80,10 @@ public partial class MainWindow
 		try
 		{
 			foreach (DriveInfo drive in DriveInfo.GetDrives())
+			{
 				if (drive is { IsReady: true, DriveType: DriveType.Fixed })
 					disks.Add(new DiskOption(drive.Name.TrimEnd('\\'), drive.Name));
+			}
 		}
 		catch
 		{
@@ -90,7 +92,7 @@ public partial class MainWindow
 		cmbDisk.ItemsSource = disks;
 
 		var themes = new List<ThemeItem> { new(BuiltInDashboardLabel, true, true) };
-		foreach (var name in ResourceLocator.ListThemes())
+		foreach (string name in ResourceLocator.ListThemes())
 			themes.Add(new ThemeItem(name, IsThemeCompatible(name), false));
 		cmbTheme.ItemsSource = themes;
 	}
@@ -109,7 +111,7 @@ public partial class MainWindow
 	{
 		try
 		{
-			var dir = SettingsStore.DataDirectory;
+			string dir = SettingsStore.DataDirectory;
 			Directory.CreateDirectory(dir);
 			Process.Start(new ProcessStartInfo { FileName = dir, UseShellExecute = true });
 		}
@@ -182,10 +184,16 @@ public partial class MainWindow
 		});
 	}
 
-	private void RefreshAutostartUi()
+	private async void RefreshAutostartUi()
 	{
-		var asAdmin = AutostartManager.IsAdminEnabled();
-		var enabled = asAdmin || AutostartManager.IsEnabled();
+		chkAutostart.IsEnabled = false;
+		chkAutostartAdmin.IsEnabled = false;
+
+		(bool enabled, bool asAdmin) = await Task.Run(() =>
+		{
+			bool admin = AutostartManager.IsAdminEnabled();
+			return (admin || AutostartManager.IsEnabled(), admin);
+		});
 
 		if (_settings.Autostart != enabled || _settings.AutostartAsAdmin != asAdmin)
 		{
@@ -220,6 +228,8 @@ public partial class MainWindow
 
 		chkResetOnStartup.IsChecked = _settings.ResetOnStartup;
 		chkStartMinimized.IsChecked = _settings.StartMinimized;
+		chkAutostart.IsChecked = _settings.Autostart;
+		chkAutostartAdmin.IsChecked = _settings.AutostartAsAdmin;
 		RefreshAutostartUi();
 		chkAutoStartMonitor.IsChecked = _settings.StartMonitoringOnLaunch;
 		chkExitWhenNoEthernet.IsChecked = _settings.ExitWhenNoEthernet;
@@ -265,7 +275,7 @@ public partial class MainWindow
 		{
 		}
 
-		var current = cmbPort.SelectedItem as string;
+		string? current = cmbPort.SelectedItem as string;
 		cmbPort.ItemsSource = items;
 		cmbPort.SelectedItem = current is not null && items.Contains(current) ? current : "AUTO";
 	}
@@ -302,7 +312,7 @@ public partial class MainWindow
 	{
 		try
 		{
-			var (w, h) = ThemeConfig.QuickCanvasSize(name);
+			(int w, int h) = ThemeConfig.QuickCanvasSize(name);
 			return Math.Min(w, h) == 320 && Math.Max(w, h) == 480;
 		}
 		catch
@@ -366,8 +376,8 @@ public partial class MainWindow
 
 	private void UpdateControlState()
 	{
-		var running = _service.IsRunning;
-		var isDashboard = string.IsNullOrEmpty(SelectedThemeName());
+		bool running = _service.IsRunning;
+		bool isDashboard = string.IsNullOrEmpty(SelectedThemeName());
 
 		btnStop.IsEnabled = running;
 		cmbPort.IsEnabled = !running;

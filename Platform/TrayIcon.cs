@@ -19,23 +19,24 @@ public sealed class TrayIcon : IDisposable
 	private const int WmLButtonUp = 0x0202;
 	private const int WmLButtonDblClk = 0x0203;
 	private const int WmRButtonUp = 0x0205;
+	private const int MsgfltAllow = 1;
 
 	private readonly IntPtr _hwnd;
 	private readonly HwndSource? _source;
+	private readonly int _taskbarCreated = RegisterWindowMessage("TaskbarCreated");
+	private readonly string _tooltip;
 	private bool _added;
 	private IntPtr _hIcon;
 
 	public TrayIcon(IntPtr hwnd, string tooltip)
 	{
 		_hwnd = hwnd;
+		_tooltip = tooltip;
 		_hIcon = CreateIconHandle();
+		Add();
 
-		NotifyIconData data = NewData();
-		data.uFlags = NifMessage | NifIcon | NifTip;
-		data.uCallbackMessage = WmTrayCallback;
-		data.hIcon = _hIcon;
-		data.szTip = tooltip;
-		_added = Shell_NotifyIcon(NimAdd, ref data);
+		// An elevated instance would otherwise not receive the broadcast from the non-elevated Explorer.
+		ChangeWindowMessageFilterEx(hwnd, _taskbarCreated, MsgfltAllow, IntPtr.Zero);
 
 		_source = HwndSource.FromHwnd(hwnd);
 		_source?.AddHook(WndProc);
@@ -62,6 +63,16 @@ public sealed class TrayIcon : IDisposable
 	public event Action? LeftClick;
 	public event Action? RightClick;
 
+	private void Add()
+	{
+		NotifyIconData data = NewData();
+		data.uFlags = NifMessage | NifIcon | NifTip;
+		data.uCallbackMessage = WmTrayCallback;
+		data.hIcon = _hIcon;
+		data.szTip = _tooltip;
+		_added = Shell_NotifyIcon(NimAdd, ref data);
+	}
+
 	private NotifyIconData NewData()
 	{
 		return new NotifyIconData
@@ -77,6 +88,9 @@ public sealed class TrayIcon : IDisposable
 
 	private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
 	{
+		if (msg == _taskbarCreated)
+			Add();
+
 		if (msg != WmTrayCallback)
 			return IntPtr.Zero;
 
@@ -102,11 +116,13 @@ public sealed class TrayIcon : IDisposable
 		{
 			StreamResourceInfo? info = Application.GetResourceStream(new Uri("pack://application:,,,/app.ico"));
 			if (info?.Stream is { } stream)
+			{
 				using (stream)
 				using (var icon = new Icon(stream, new Size(32, 32)))
 				{
 					return CopyIcon(icon.Handle);
 				}
+			}
 		}
 		catch
 		{
@@ -118,7 +134,7 @@ public sealed class TrayIcon : IDisposable
 	private static IntPtr DrawFallbackIcon()
 	{
 		using var bitmap = new Bitmap(32, 32);
-		using (Graphics g = Graphics.FromImage(bitmap))
+		using (var g = Graphics.FromImage(bitmap))
 		{
 			g.SmoothingMode = SmoothingMode.AntiAlias;
 
@@ -138,6 +154,12 @@ public sealed class TrayIcon : IDisposable
 
 		return bitmap.GetHicon();
 	}
+
+	[DllImport("user32.dll", CharSet = CharSet.Unicode)]
+	private static extern int RegisterWindowMessage(string message);
+
+	[DllImport("user32.dll")]
+	private static extern bool ChangeWindowMessageFilterEx(IntPtr hwnd, int message, int action, IntPtr changeFilter);
 
 	[DllImport("shell32.dll", CharSet = CharSet.Unicode)]
 	private static extern bool Shell_NotifyIcon(int dwMessage, ref NotifyIconData data);

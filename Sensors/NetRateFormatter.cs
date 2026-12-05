@@ -6,7 +6,7 @@ public static class NetRateFormatter
 	{
 		if (units == "bits")
 		{
-			var kbit = kbps * 8.0;
+			double kbit = kbps * 8.0;
 			return kbit >= 1000 ? $"{kbit / 1000.0:0.0} Mbit/s" : $"{kbit:0} Kbit/s";
 		}
 

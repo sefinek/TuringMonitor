@@ -298,40 +298,40 @@
 							<Border Width="4" Height="18" CornerRadius="2" Background="{StaticResource CpuAccentBrush}" VerticalAlignment="Center" />
 							<TextBlock Text="CPU" FontSize="14.5" FontWeight="Bold" Foreground="{StaticResource TextBrush}"
 							           Margin="10,0,0,0" VerticalAlignment="Center" />
-							<TextBlock x:Name="rdCpuName" Text="—" FontSize="11" Foreground="{StaticResource MutedBrush}"
+							<TextBlock x:Name="rdCpuName" Text="-" FontSize="11" Foreground="{StaticResource MutedBrush}"
 							           Margin="10,1,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
 						</StackPanel>
 						<Grid Margin="14,0,0,5">
 							<TextBlock Text="Load" Foreground="{StaticResource MutedBrush}" FontSize="12.5" />
-							<TextBlock x:Name="rdCpuLoad" Text="—" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Right" />
+							<TextBlock x:Name="rdCpuLoad" Text="-" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Right" />
 						</Grid>
 						<Grid Margin="14,0,0,5">
 							<TextBlock Text="Clock" Foreground="{StaticResource MutedBrush}" FontSize="12.5" />
-							<TextBlock x:Name="rdCpuClock" Text="—" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Right" />
+							<TextBlock x:Name="rdCpuClock" Text="-" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Right" />
 						</Grid>
 						<Grid Margin="14,0,0,20">
 							<TextBlock Text="Temperature" Foreground="{StaticResource MutedBrush}" FontSize="12.5" />
-							<TextBlock x:Name="rdCpuTemp" Text="—" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Right" />
+							<TextBlock x:Name="rdCpuTemp" Text="-" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Right" />
 						</Grid>
 
 						<StackPanel Orientation="Horizontal" Margin="0,0,0,9">
 							<Border Width="4" Height="18" CornerRadius="2" Background="{StaticResource GpuAccentBrush}" VerticalAlignment="Center" />
 							<TextBlock Text="GPU" FontSize="14.5" FontWeight="Bold" Foreground="{StaticResource TextBrush}"
 							           Margin="10,0,0,0" VerticalAlignment="Center" />
-							<TextBlock x:Name="rdGpuName" Text="—" FontSize="11" Foreground="{StaticResource MutedBrush}"
+							<TextBlock x:Name="rdGpuName" Text="-" FontSize="11" Foreground="{StaticResource MutedBrush}"
 							           Margin="10,1,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
 						</StackPanel>
 						<Grid Margin="14,0,0,5">
 							<TextBlock Text="Load" Foreground="{StaticResource MutedBrush}" FontSize="12.5" />
-							<TextBlock x:Name="rdGpuLoad" Text="—" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Right" />
+							<TextBlock x:Name="rdGpuLoad" Text="-" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Right" />
 						</Grid>
 						<Grid Margin="14,0,0,5">
 							<TextBlock Text="Temperature" Foreground="{StaticResource MutedBrush}" FontSize="12.5" />
-							<TextBlock x:Name="rdGpuTemp" Text="—" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Right" />
+							<TextBlock x:Name="rdGpuTemp" Text="-" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Right" />
 						</Grid>
 						<Grid Margin="14,0,0,20">
 							<TextBlock Text="Memory" Foreground="{StaticResource MutedBrush}" FontSize="12.5" />
-							<TextBlock x:Name="rdGpuMem" Text="—" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Right" />
+							<TextBlock x:Name="rdGpuMem" Text="-" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Right" />
 						</Grid>
 
 						<StackPanel Orientation="Horizontal" Margin="0,0,0,9">
@@ -341,15 +341,15 @@
 						</StackPanel>
 						<Grid Margin="14,0,0,5">
 							<TextBlock Text="Used" Foreground="{StaticResource MutedBrush}" FontSize="12.5" />
-							<TextBlock x:Name="rdRamUsed" Text="—" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Right" />
+							<TextBlock x:Name="rdRamUsed" Text="-" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Right" />
 						</Grid>
 						<Grid Margin="14,0,0,5">
 							<TextBlock Text="Total" Foreground="{StaticResource MutedBrush}" FontSize="12.5" />
-							<TextBlock x:Name="rdRamTotal" Text="—" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Right" />
+							<TextBlock x:Name="rdRamTotal" Text="-" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Right" />
 						</Grid>
 						<Grid Margin="14,0,0,20">
 							<TextBlock Text="Usage" Foreground="{StaticResource MutedBrush}" FontSize="12.5" />
-							<TextBlock x:Name="rdRamPct" Text="—" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Right" />
+							<TextBlock x:Name="rdRamPct" Text="-" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Right" />
 						</Grid>
 
 						<StackPanel Orientation="Horizontal" Margin="0,0,0,9">
@@ -359,15 +359,15 @@
 						</StackPanel>
 						<Grid Margin="14,0,0,5">
 							<TextBlock Text="Used" Foreground="{StaticResource MutedBrush}" FontSize="12.5" />
-							<TextBlock x:Name="rdDiskUsed" Text="—" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Right" />
+							<TextBlock x:Name="rdDiskUsed" Text="-" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Right" />
 						</Grid>
 						<Grid Margin="14,0,0,5">
 							<TextBlock Text="Total" Foreground="{StaticResource MutedBrush}" FontSize="12.5" />
-							<TextBlock x:Name="rdDiskTotal" Text="—" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Right" />
+							<TextBlock x:Name="rdDiskTotal" Text="-" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Right" />
 						</Grid>
 						<Grid Margin="14,0,0,20">
 							<TextBlock Text="Usage" Foreground="{StaticResource MutedBrush}" FontSize="12.5" />
-							<TextBlock x:Name="rdDiskPct" Text="—" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Right" />
+							<TextBlock x:Name="rdDiskPct" Text="-" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Right" />
 						</Grid>
 
 						<StackPanel Orientation="Horizontal" Margin="0,0,0,9">
@@ -377,15 +377,15 @@
 						</StackPanel>
 						<Grid Margin="14,0,0,5">
 							<TextBlock Text="Download" Foreground="{StaticResource MutedBrush}" FontSize="12.5" />
-							<TextBlock x:Name="rdNetDown" Text="—" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Right" />
+							<TextBlock x:Name="rdNetDown" Text="-" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Right" />
 						</Grid>
 						<Grid Margin="14,0,0,5">
 							<TextBlock Text="Upload" Foreground="{StaticResource MutedBrush}" FontSize="12.5" />
-							<TextBlock x:Name="rdNetUp" Text="—" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Right" />
+							<TextBlock x:Name="rdNetUp" Text="-" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Right" />
 						</Grid>
 						<Grid Margin="14,0,0,0">
 							<TextBlock Text="Link speed" Foreground="{StaticResource MutedBrush}" FontSize="12.5" />
-							<TextBlock x:Name="rdNetLink" Text="—" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Right" />
+							<TextBlock x:Name="rdNetLink" Text="-" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Right" />
 						</Grid>
 					</StackPanel>
 				</Border>

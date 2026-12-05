@@ -40,17 +40,17 @@ public static class UpdateChecker
 			return null;
 
 		await using Stream stream = await response.Content.ReadAsStreamAsync();
-		var release = await JsonSerializer.DeserializeAsync<GitHubRelease>(stream);
+		GitHubRelease? release = await JsonSerializer.DeserializeAsync<GitHubRelease>(stream);
 		if (string.IsNullOrWhiteSpace(release?.TagName))
 			return null;
 
-		var latest = release.TagName.TrimStart('v', 'V');
-		var current = currentVersion.TrimStart('v', 'V');
+		string latest = release.TagName.TrimStart('v', 'V');
+		string current = currentVersion.TrimStart('v', 'V');
 
 		if (!IsNewer(latest, current))
 			return null;
 
-		var url = string.IsNullOrWhiteSpace(release.HtmlUrl)
+		string url = string.IsNullOrWhiteSpace(release.HtmlUrl)
 			? "https://github.com/sefinek/turing-monitor/releases/latest"
 			: release.HtmlUrl;
 
@@ -59,14 +59,14 @@ public static class UpdateChecker
 
 	private static bool IsNewer(string latest, string current)
 	{
-		var latestParts = ParseParts(latest);
-		var currentParts = ParseParts(current);
-		var length = Math.Max(latestParts.Length, currentParts.Length);
+		int[] latestParts = ParseParts(latest);
+		int[] currentParts = ParseParts(current);
+		int length = Math.Max(latestParts.Length, currentParts.Length);
 
-		for (var i = 0; i < length; i++)
+		for (int i = 0; i < length; i++)
 		{
-			var l = i < latestParts.Length ? latestParts[i] : 0;
-			var c = i < currentParts.Length ? currentParts[i] : 0;
+			int l = i < latestParts.Length ? latestParts[i] : 0;
+			int c = i < currentParts.Length ? currentParts[i] : 0;
 			if (l != c)
 				return l > c;
 		}
@@ -76,8 +76,8 @@ public static class UpdateChecker
 
 	private static int[] ParseParts(string version)
 	{
-		var core = version.Split('-', '+')[0];
-		return core.Split('.').Select(p => int.TryParse(p, out var n) ? n : 0).ToArray();
+		string core = version.Split('-', '+')[0];
+		return core.Split('.').Select(p => int.TryParse(p, out int n) ? n : 0).ToArray();
 	}
 
 	private static HttpClient CreateClient()

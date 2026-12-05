@@ -15,9 +15,11 @@ public static class ResourceLocator
 		if (!Directory.Exists(ThemesDir))
 			yield break;
 
-		foreach (var dir in Directory.GetDirectories(ThemesDir))
+		foreach (string dir in Directory.GetDirectories(ThemesDir))
+		{
 			if (File.Exists(Path.Combine(dir, "theme.yaml")))
 				yield return Path.GetFileName(dir);
+		}
 	}
 
 	public static string ThemeDir(string themeName)
@@ -27,7 +29,7 @@ public static class ResourceLocator
 
 	public static string? ThemePreview(string themeName)
 	{
-		var path = Path.Combine(ThemeDir(themeName), "preview.png");
+		string path = Path.Combine(ThemeDir(themeName), "preview.png");
 		return File.Exists(path) ? path : null;
 	}
 
@@ -36,7 +38,7 @@ public static class ResourceLocator
 		var dir = new DirectoryInfo(AppContext.BaseDirectory);
 		while (dir is not null)
 		{
-			var candidate = Path.Combine(dir.FullName, "data");
+			string candidate = Path.Combine(dir.FullName, "data");
 			if (Directory.Exists(Path.Combine(candidate, "themes")))
 				return candidate;
 			dir = dir.Parent;

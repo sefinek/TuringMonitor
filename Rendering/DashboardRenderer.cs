@@ -35,6 +35,7 @@ public sealed class DashboardRenderer : IDisposable
 	private readonly Dictionary<Color, SolidBrush> _brushes = new();
 	private readonly Font _dateFont = new("Segoe UI", 30f, FontStyle.Regular, GraphicsUnit.Pixel);
 	private readonly Font _labelFont = new("Segoe UI Semibold", 18f, FontStyle.Bold, GraphicsUnit.Pixel);
+	private readonly StringFormat _labelFormat = new() { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter };
 	private readonly GraphicsPath _path = new();
 
 	private readonly Font _percentFont = new("Segoe UI", 28f, FontStyle.Bold, GraphicsUnit.Pixel);
@@ -66,6 +67,7 @@ public sealed class DashboardRenderer : IDisposable
 		_graphics?.Dispose();
 		_bitmap?.Dispose();
 		_path.Dispose();
+		_labelFormat.Dispose();
 		_percentFont.Dispose();
 		_titleFont.Dispose();
 		_dateFont.Dispose();
@@ -85,11 +87,11 @@ public sealed class DashboardRenderer : IDisposable
 
 		const int gap = 8;
 		const int netCardH = 34;
-		var cardW = width - 32;
+		int cardW = width - 32;
 
-		var barCardH = Math.Max(34, (height - HeaderHeight - gap - netCardH - 4 * gap) / 4);
+		int barCardH = Math.Max(34, (height - HeaderHeight - gap - netCardH - 4 * gap) / 4);
 
-		var y = HeaderHeight;
+		int y = HeaderHeight;
 		var cpu = new List<(string, Color)> { ($"{FormatClock(s.CpuClockMhz)}", TextColor) };
 		if (s.CpuTempAvailable)
 			cpu.Add(($"{s.CpuTempC:0}°C", TempColor(s.CpuTempC)));
@@ -101,18 +103,21 @@ public sealed class DashboardRenderer : IDisposable
 		y += barCardH + gap;
 
 		if (s.GpuAvailable)
+		{
 			DrawMetric(ref _gpuSig, g, 16, y, cardW, barCardH, GpuLabel(s.GpuName),
 				new[] { ($"{s.GpuTempC:0}°C", TempColor(s.GpuTempC)) }, s.GpuLoadPercent, GpuColor);
+		}
 		else
-			DrawMetric(ref _gpuSig, g, 16, y, cardW, barCardH, "GPU", new[] { ("no NVIDIA", TextColor) }, 0, GpuColor, false);
+			DrawMetric(ref _gpuSig, g, 16, y, cardW, barCardH, "GPU", new[] { ("not detected", TextColor) }, 0, GpuColor, false);
+
 		y += barCardH + gap;
 
-		var diskLabel = string.IsNullOrEmpty(s.DiskName) ? "DISK" : $"DISK {s.DiskName}";
+		string diskLabel = string.IsNullOrEmpty(s.DiskName) ? "DISK" : $"DISK {s.DiskName}";
 		DrawMetric(ref _diskSig, g, 16, y, cardW, barCardH, diskLabel,
 			new[] { ($"{s.DiskUsedGb:0}/{s.DiskTotalGb:0} GB", TextColor) }, s.DiskUsedPercent, DiskColor);
 		y += barCardH + gap;
 
-		var linkKBps = (NetLinkMbps > 0 ? NetLinkMbps : s.NetLinkMbps) * 125.0;
+		double linkKBps = (NetLinkMbps > 0 ? NetLinkMbps : s.NetLinkMbps) * 125.0;
 		DrawMetric(ref _netSig, g, 16, y, cardW, netCardH, "NETWORK", new[]
 		{
 			($"↓ {NetRateFormatter.Format(s.NetDownKbps, NetUnits)}", RateColor(s.NetDownKbps, linkKBps)),
@@ -153,8 +158,8 @@ public sealed class DashboardRenderer : IDisposable
 		_headerSig = sig;
 
 		g.FillRectangle(Brush(Background), 0, 0, width, HeaderHeight);
-		DrawString(g, sig.Item1, _titleFont, TextColor, 16, 8);
-		DrawStringRight(g, sig.Item2, _dateFont, MutedColor, width - 16, 8);
+		DrawString(g, sig.Item2, _dateFont, MutedColor, 16, 8);
+		DrawStringRight(g, sig.Item1, _titleFont, TextColor, width - 16, 8);
 	}
 
 	private void DrawMetric(ref MetricSignature? cache, Graphics g, int x, int y, int w, int h,
@@ -164,13 +169,13 @@ public sealed class DashboardRenderer : IDisposable
 		const int percentZone = 78;
 		const int barH = 10;
 
-		var infoRight = x + w - pad - percentZone;
-		var barX = x + pad;
-		var barW = infoRight - barX;
+		int infoRight = x + w - pad - percentZone;
+		int barX = x + pad;
+		int barW = infoRight - barX;
 
-		var percentText = drawBar ? $"{percent:0}%" : string.Empty;
-		var percentColorArgb = drawBar ? LoadColor(percent).ToArgb() : 0;
-		var fillPx = drawBar && barW >= barH ? (int)Math.Round(barW * Math.Clamp(percent, 0, 100) / 100.0) : 0;
+		string percentText = drawBar ? $"{percent:0}%" : string.Empty;
+		int percentColorArgb = drawBar ? LoadColor(percent).ToArgb() : 0;
+		int fillPx = drawBar && barW >= barH ? (int)Math.Round(barW * Math.Clamp(percent, 0, 100) / 100.0) : 0;
 
 		var sig = new MetricSignature(label, BuildValuesKey(value), percentText, percentColorArgb, fillPx);
 		if (cache is { } prevSig && prevSig == sig)
@@ -187,14 +192,14 @@ public sealed class DashboardRenderer : IDisposable
 		}
 
 		_segmentBrush.Color = Color.FromArgb(percentColorArgb);
-		var percentW = MeasureWidth(g, percentText, _percentFont);
+		float percentW = MeasureWidth(g, percentText, _percentFont);
 		g.DrawString(percentText, _percentFont, _segmentBrush,
 			x + w - pad - percentW, y + (h - _percentFont.GetHeight()) / 2f - 2, StringFormat.GenericTypographic);
 
-		DrawString(g, label, _labelFont, accent, x + pad, y + 2);
-		DrawSegmentsRight(g, value, _valueFont, infoRight, y + 4);
+		float valuesLeft = DrawSegmentsRight(g, value, _valueFont, infoRight, y + 4);
+		g.DrawString(label, _labelFont, Brush(accent), new RectangleF(x + pad, y + 2, valuesLeft - x - pad - 4, _labelFont.GetHeight(g) + 1), _labelFormat);
 
-		var barY = y + h - 15;
+		int barY = y + h - 15;
 		if (barW < barH)
 			return;
 
@@ -265,13 +270,13 @@ public sealed class DashboardRenderer : IDisposable
 	private static Color Gradient(double t)
 	{
 		t = Math.Clamp(t, 0, 1);
-		for (var i = 1; i < GradientStops.Length; i++)
+		for (int i = 1; i < GradientStops.Length; i++)
 		{
 			if (t > GradientStops[i].Pos)
 				continue;
 
-			(var p0, Color c0) = GradientStops[i - 1];
-			(var p1, Color c1) = GradientStops[i];
+			(double p0, Color c0) = GradientStops[i - 1];
+			(double p1, Color c1) = GradientStops[i];
 			return Lerp(c0, c1, (t - p0) / (p1 - p0));
 		}
 
@@ -308,12 +313,12 @@ public sealed class DashboardRenderer : IDisposable
 		g.DrawString(text, font, Brush(color), right - size.Width, y);
 	}
 
-	private void DrawSegmentsRight(Graphics g, IReadOnlyList<(string Text, Color Color)> segments, Font font, float right, float y)
+	private float DrawSegmentsRight(Graphics g, IReadOnlyList<(string Text, Color Color)> segments, Font font, float right, float y)
 	{
 		const float gap = 12f;
 		Span<float> widths = segments.Count <= 8 ? stackalloc float[segments.Count] : new float[segments.Count];
-		var total = 0f;
-		for (var i = 0; i < segments.Count; i++)
+		float total = 0f;
+		for (int i = 0; i < segments.Count; i++)
 		{
 			widths[i] = MeasureWidth(g, segments[i].Text, font);
 			total += widths[i];
@@ -321,8 +326,8 @@ public sealed class DashboardRenderer : IDisposable
 				total += gap;
 		}
 
-		var cx = right - total;
-		for (var i = 0; i < segments.Count; i++)
+		float cx = right - total;
+		for (int i = 0; i < segments.Count; i++)
 		{
 			if (i > 0)
 				cx += gap;
@@ -330,6 +335,8 @@ public sealed class DashboardRenderer : IDisposable
 			g.DrawString(segments[i].Text, font, _segmentBrush, cx, y, StringFormat.GenericTypographic);
 			cx += widths[i];
 		}
+
+		return right - total;
 	}
 
 	private static float MeasureWidth(Graphics g, string text, Font font)
@@ -339,7 +346,7 @@ public sealed class DashboardRenderer : IDisposable
 
 	private void FillRoundedRect(Graphics g, Rectangle rect, int radius, Color color)
 	{
-		var d = radius * 2;
+		int d = radius * 2;
 		_path.Reset();
 		_path.AddArc(rect.X, rect.Y, d, d, 180, 90);
 		_path.AddArc(rect.Right - d, rect.Y, d, d, 270, 90);
@@ -376,11 +383,11 @@ public sealed class DashboardRenderer : IDisposable
 		if (string.IsNullOrWhiteSpace(name))
 			return "CPU";
 
-		var s = name;
-		var at = s.IndexOf('@');
+		string s = name;
+		int at = s.IndexOf('@');
 		if (at >= 0)
 			s = s[..at];
-		var with = s.IndexOf(" with ", StringComparison.OrdinalIgnoreCase);
+		int with = s.IndexOf(" with ", StringComparison.OrdinalIgnoreCase);
 		if (with >= 0)
 			s = s[..with];
 
@@ -398,7 +405,7 @@ public sealed class DashboardRenderer : IDisposable
 		if (string.IsNullOrWhiteSpace(name))
 			return "GPU";
 
-		var s = name
+		string s = name
 			.Replace("NVIDIA ", "", StringComparison.OrdinalIgnoreCase)
 			.Replace(" GPU", "", StringComparison.OrdinalIgnoreCase);
 
@@ -413,7 +420,7 @@ public sealed class DashboardRenderer : IDisposable
 
 	private static string FormatClock(double mhz)
 	{
-		return mhz <= 0 ? "— GHz" : $"{mhz / 1000.0:0.00} GHz";
+		return mhz <= 0 ? "- GHz" : $"{mhz / 1000.0:0.00} GHz";
 	}
 
 	private readonly record struct MetricSignature(string Label, string Values, string PercentText, int PercentColorArgb, int FillPx);

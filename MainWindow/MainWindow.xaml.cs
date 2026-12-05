@@ -91,9 +91,9 @@ public partial class MainWindow : Window
 
 		try
 		{
-			var preference = DwmwcpRound;
+			int preference = DwmwcpRound;
 			_ = DwmSetWindowAttribute(_hwnd, DwmwaWindowCornerPreference, ref preference, sizeof(int));
-			var borderColor = WindowBorderColor;
+			int borderColor = WindowBorderColor;
 			_ = DwmSetWindowAttribute(_hwnd, DwmwaBorderColor, ref borderColor, sizeof(int));
 		}
 		catch
@@ -140,8 +140,7 @@ public partial class MainWindow : Window
 		_service.StatsUpdated -= OnStatsUpdated;
 		_service.RunningChanged -= OnRunningChanged;
 		_service.FrameRendered -= OnFrameRendered;
-		_readingsCts?.Cancel();
-		_readingsCts?.Dispose();
+		StopReadingsLoop();
 		_tray?.Dispose();
 		_service.Dispose();
 		base.OnClosed(e);

@@ -64,7 +64,10 @@ public static class OutOfHomeGuard
 				    or NetworkInterfaceType.Tunnel
 				    or NetworkInterfaceType.Wireless80211
 				    or NetworkInterfaceType.Ppp)
+				{
 					continue;
+				}
+
 				if (IsVirtual(ni.Description) || IsVirtual(ni.Name))
 					continue;
 
@@ -73,7 +76,7 @@ public static class OutOfHomeGuard
 					if (addr.Address.AddressFamily != AddressFamily.InterNetwork)
 						continue;
 
-					var bytes = addr.Address.GetAddressBytes();
+					byte[] bytes = addr.Address.GetAddressBytes();
 					if (bytes[0] == 169 && bytes[1] == 254)
 						continue;
 
@@ -90,9 +93,12 @@ public static class OutOfHomeGuard
 
 	private static bool IsVirtual(string text)
 	{
-		foreach (var marker in VirtualAdapterMarkers)
+		foreach (string marker in VirtualAdapterMarkers)
+		{
 			if (text.Contains(marker, StringComparison.OrdinalIgnoreCase))
 				return true;
+		}
+
 		return false;
 	}
 }

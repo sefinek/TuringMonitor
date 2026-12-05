@@ -32,7 +32,9 @@ public static class SettingsStore
 		try
 		{
 			Directory.CreateDirectory(DataDirectory);
-			File.WriteAllText(FilePath, JsonSerializer.Serialize(settings, Options));
+			string temporary = FilePath + ".tmp";
+			File.WriteAllText(temporary, JsonSerializer.Serialize(settings, Options));
+			File.Move(temporary, FilePath, true);
 		}
 		catch (Exception ex)
 		{
