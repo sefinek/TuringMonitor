@@ -13,6 +13,7 @@ The application implements only the **Rev A** communication protocol - other har
 
 ## Download
 Check GitHub Releases: https://github.com/sefinek/turing-monitor/releases  
+Pick `win-x64` for regular PCs or `win-arm64` for Windows on ARM (untested).  
 Choose the `standalone` version if you do not have .NET 10 installed (it offers broader compatibility). In most cases, the standard version is recommended.
 
 ## Features
@@ -25,7 +26,7 @@ Choose the `standalone` version if you do not have .NET 10 installed (it offers 
 - **Update checking** - optional, queries this repository's GitHub Releases on startup.
 
 ## Requirements
-- Windows 10 1903+ / Windows 11 (x64)
+- Windows 10 1903+ / Windows 11 (x64 or ARM64)
 - .NET 10 Desktop Runtime (not needed with the `standalone` release, which bundles it)
 - A **Turing Smart Screen 3.5" (Rev A)** connected via USB
 - Running as **administrator** is required for CPU temperature readings to work (a limitation of the LibreHardwareMonitor driver) - without elevated rights the application works normally, but this one value stays unavailable. Settings has a "Run as administrator" autostart option that registers a scheduled task to launch the app elevated at logon, so you don't need to click through a UAC prompt every time.
