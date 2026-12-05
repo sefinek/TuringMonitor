@@ -41,9 +41,9 @@
 
 	<ItemGroup>
 		<PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
-		<PackageReference Include="NLog" Version="6.2.0" />
-		<PackageReference Include="System.IO.Ports" Version="10.0.12" />
-		<PackageReference Include="System.Management" Version="10.0.12" />
+		<PackageReference Include="NLog" Version="6.2.2" />
+		<PackageReference Include="System.IO.Ports" Version="10.0.15" />
+		<PackageReference Include="System.Management" Version="10.0.15" />
 		<PackageReference Include="YamlDotNet" Version="18.1.0" />
 	</ItemGroup>
 
