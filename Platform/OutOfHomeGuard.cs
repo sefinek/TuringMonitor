@@ -46,8 +46,9 @@ public static class OutOfHomeGuard
 		{
 			return SerialPortLocator.AutoDetect() is not null;
 		}
-		catch
+		catch (Exception ex)
 		{
+			AppLog.Warn($"Failed to look for the display: {ex.Message}");
 			return false;
 		}
 	}
@@ -84,8 +85,9 @@ public static class OutOfHomeGuard
 				}
 			}
 		}
-		catch
+		catch (Exception ex)
 		{
+			AppLog.Warn($"Failed to check the wired connection: {ex.Message}");
 		}
 
 		return false;

@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Resources;
+using TuringMonitor.Logging;
 using Size = System.Drawing.Size;
 
 namespace TuringMonitor.Platform;
@@ -124,8 +125,9 @@ public sealed class TrayIcon : IDisposable
 				}
 			}
 		}
-		catch
+		catch (Exception ex)
 		{
+			AppLog.Warn($"Failed to load the tray icon, drawing a fallback: {ex.Message}");
 		}
 
 		return DrawFallbackIcon();

@@ -35,5 +35,7 @@ Choose the `standalone` version if you do not have .NET 11 installed (it offers 
 The `data/themes` directory contains themes in the format used by the turing-smart-screen-python project. The selection list marks themes with a size other than 320×480 with a ⚠️ icon - those will render incorrectly on a `3.5"` screen.
 Some themes also use stat categories (e.g. `UPTIME`, `CUSTOM`, `WEATHER`, `PING`) that the current version of `ThemeEngine` doesn't support yet - the corresponding widgets will stay empty in that case.
 
+Some fonts from the repository (`SourceHanSansCN`, `GlowSansSC-Compressed`, `BoutiqueBitmap9x9`, `NotoColorEmoji`, `Cubic_11`, `misaki`) are not shipped, because no bundled theme uses them. If your own theme needs one, copy its folder from [`data/fonts`](data/fonts) into `data/fonts` next to the application.
+
 ## MIT License
 Copyright © 2026 [Sefinek](https://sefinek.net)

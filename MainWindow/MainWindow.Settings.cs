@@ -70,8 +70,9 @@ public partial class MainWindow
 				nics.Add(new NetInterfaceOption(ni.Name, ni.Id));
 			}
 		}
-		catch
+		catch (Exception ex)
 		{
+			AppLog.Warn($"Failed to list network interfaces: {ex.Message}");
 		}
 
 		cmbNetInterface.ItemsSource = nics;
@@ -85,8 +86,9 @@ public partial class MainWindow
 					disks.Add(new DiskOption(drive.Name.TrimEnd('\\'), drive.Name));
 			}
 		}
-		catch
+		catch (Exception ex)
 		{
+			AppLog.Warn($"Failed to list drives: {ex.Message}");
 		}
 
 		cmbDisk.ItemsSource = disks;
@@ -271,8 +273,9 @@ public partial class MainWindow
 			foreach (SerialPortLocator.SerialDevice device in SerialPortLocator.EnumerateSerialDevices())
 				items.Add(device.PortName);
 		}
-		catch
+		catch (Exception ex)
 		{
+			AppLog.Warn($"Failed to list COM ports: {ex.Message}");
 		}
 
 		string? current = cmbPort.SelectedItem as string;
@@ -280,27 +283,14 @@ public partial class MainWindow
 		cmbPort.SelectedItem = current is not null && items.Contains(current) ? current : "AUTO";
 	}
 
+	// A snapshot, so later edits do not change a running session. Port and theme come from the lists,
+	// which fall back to a default when the saved value no longer exists.
 	private MonitorSettings BuildSettings()
 	{
-		return new MonitorSettings
-		{
-			ComPort = cmbPort.SelectedItem as string ?? "AUTO",
-			Brightness = (int)sldBrightness.Value,
-			Orientation = (cmbOrientation.SelectedItem as OrientationOption)?.Value ?? Orientation.Landscape,
-			IntervalMs = (cmbInterval.SelectedItem as IntervalOption)?.Ms ?? _settings.IntervalMs,
-			ResetOnStartup = _settings.ResetOnStartup,
-			StartMinimized = _settings.StartMinimized,
-			Autostart = _settings.Autostart,
-			ThemeName = SelectedThemeName(),
-			TimeFormat = _settings.TimeFormat,
-			DateFormat = _settings.DateFormat,
-			DateCulture = _settings.DateCulture,
-			NetLinkMbps = _settings.NetLinkMbps,
-			NetUnits = _settings.NetUnits,
-			NetInterface = _settings.NetInterface,
-			DiskDrive = _settings.DiskDrive,
-			AutoReconnect = _settings.AutoReconnect
-		};
+		MonitorSettings settings = _settings.Clone();
+		settings.ComPort = cmbPort.SelectedItem as string ?? "AUTO";
+		settings.ThemeName = SelectedThemeName();
+		return settings;
 	}
 
 	private string SelectedThemeName()

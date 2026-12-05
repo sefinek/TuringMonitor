@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using LibreHardwareMonitor.Hardware;
+using TuringMonitor.Logging;
 
 namespace TuringMonitor.Sensors;
 
@@ -9,7 +10,7 @@ public sealed class HardwareMonitor : IDisposable
 	private readonly Computer _computer;
 	private readonly IHardware? _cpu;
 	private readonly int _cpuBaseMhz;
-	private readonly PerformanceCounter? _cpuPerfCounter;
+	private PerformanceCounter? _cpuPerfCounter;
 	private readonly IHardware? _gpu;
 	private readonly UpdateVisitor _visitor = new();
 
@@ -32,8 +33,9 @@ public sealed class HardwareMonitor : IDisposable
 			_cpuPerfCounter = new PerformanceCounter("Processor Information", "% Processor Performance", "_Total");
 			_cpuPerfCounter.NextValue();
 		}
-		catch
+		catch (Exception ex)
 		{
+			AppLog.Debug("CPU performance counter is unavailable", ex);
 			_cpuPerfCounter = null;
 		}
 	}
@@ -108,8 +110,11 @@ public sealed class HardwareMonitor : IDisposable
 				double performance = _cpuPerfCounter.NextValue();
 				return _cpuBaseMhz * performance / 100.0;
 			}
-			catch
+			catch (Exception ex)
 			{
+				AppLog.Debug("CPU performance counter failed, reporting the base clock from now on", ex);
+				_cpuPerfCounter.Dispose();
+				_cpuPerfCounter = null;
 			}
 		}
 

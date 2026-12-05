@@ -89,16 +89,11 @@ public partial class MainWindow : Window
 		base.OnSourceInitialized(e);
 		_hwnd = new WindowInteropHelper(this).Handle;
 
-		try
-		{
-			int preference = DwmwcpRound;
-			_ = DwmSetWindowAttribute(_hwnd, DwmwaWindowCornerPreference, ref preference, sizeof(int));
-			int borderColor = WindowBorderColor;
-			_ = DwmSetWindowAttribute(_hwnd, DwmwaBorderColor, ref borderColor, sizeof(int));
-		}
-		catch
-		{
-		}
+		// Both attributes exist only on Windows 11; older systems return an error HRESULT, which is ignored.
+		int preference = DwmwcpRound;
+		_ = DwmSetWindowAttribute(_hwnd, DwmwaWindowCornerPreference, ref preference, sizeof(int));
+		int borderColor = WindowBorderColor;
+		_ = DwmSetWindowAttribute(_hwnd, DwmwaBorderColor, ref borderColor, sizeof(int));
 
 		_tray = new TrayIcon(_hwnd, "Turing Monitor");
 		_tray.LeftClick += RestoreFromTray;

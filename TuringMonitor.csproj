@@ -59,7 +59,10 @@
 
 	<ItemGroup>
 		<None Remove="data\**" />
-		<Content Include="data\**" Exclude="data\fonts\**\*_preview.png;data\**\*.xcf;data\**\*.svg;data\**\*.gs2;data\**\*.py">
+		<!-- Fonts no bundled theme refers to (about 170 MB); they stay in the repository but are not shipped. -->
+		<UnusedFonts Include="data\fonts\BoutiqueBitmap9x9\**;data\fonts\Cubic_11\**;data\fonts\GlowSansSC-Compressed\**" />
+		<UnusedFonts Include="data\fonts\misaki\**;data\fonts\NotoColorEmoji\**;data\fonts\SourceHanSansCN\**" />
+		<Content Include="data\**" Exclude="@(UnusedFonts);data\fonts\**\*_preview.png;data\**\*.xcf;data\**\*.svg;data\**\*.gs2;data\**\*.py">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</Content>
 	</ItemGroup>

@@ -6,6 +6,7 @@ using System.Runtime.InteropServices;
 using System.Security.Principal;
 using Microsoft.Win32;
 using NLog;
+using TuringMonitor.Logging;
 
 namespace TuringMonitor.Sensors;
 
@@ -26,6 +27,7 @@ public sealed class SensorHub : IDisposable
 
 	private bool _hasCpuBaseline;
 	private bool _hasNetBaseline;
+	private bool _diskFailureLogged;
 	private DateTime _interfacesNextRefresh;
 	private string? _netInterfaceId;
 
@@ -147,8 +149,9 @@ public sealed class SensorHub : IDisposable
 			_thermalSearcher = new ManagementObjectSearcher(scope, query);
 			ReadThermalZone();
 		}
-		catch
+		catch (Exception ex)
 		{
+			AppLog.Debug("WMI thermal zone is not supported", ex);
 			_thermalSearcher = null;
 		}
 
@@ -186,8 +189,9 @@ public sealed class SensorHub : IDisposable
 				_wmiTempAvailable = true;
 			}
 		}
-		catch
+		catch (Exception ex)
 		{
+			AppLog.Debug("Reading the WMI thermal zone failed", ex);
 			_thermalSearcher?.Dispose();
 			_thermalSearcher = null;
 		}
@@ -253,9 +257,13 @@ public sealed class SensorHub : IDisposable
 			stats.DiskTotalGb = totalGb;
 			stats.DiskUsedGb = usedGb;
 			stats.DiskUsedPercent = drive.TotalSize > 0 ? usedGb / totalGb * 100.0 : 0;
+			_diskFailureLogged = false;
 		}
-		catch
+		catch (Exception ex)
 		{
+			if (!_diskFailureLogged)
+				AppLog.Warn($"Failed to read disk usage: {ex.Message}");
+			_diskFailureLogged = true;
 		}
 	}
 
@@ -327,8 +335,9 @@ public sealed class SensorHub : IDisposable
 				.Where(ni => string.IsNullOrEmpty(NetInterfaceId) || ni.Id == NetInterfaceId)
 				.ToList();
 		}
-		catch
+		catch (Exception ex)
 		{
+			AppLog.Debug("Listing network interfaces failed", ex);
 			_cachedInterfaces = new List<NetworkInterface>();
 		}
 

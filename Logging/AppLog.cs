@@ -6,6 +6,12 @@ public static class AppLog
 {
 	private static readonly Logger Logger = LogManager.GetLogger("App");
 
+	// Written to the log file only; for expected or recoverable failures that would clutter the UI log.
+	public static void Debug(string message, Exception? exception = null)
+	{
+		Write(LogLevel.Debug, message, false, exception);
+	}
+
 	public static void Info(string message, bool toUi = true)
 	{
 		Write(LogLevel.Info, message, toUi, null);

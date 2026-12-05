@@ -1,5 +1,6 @@
 using System.Drawing;
 using System.IO.Ports;
+using TuringMonitor.Logging;
 
 namespace TuringMonitor.Display;
 
@@ -56,8 +57,9 @@ public sealed class TuringScreenRevA(string comPort = "AUTO", int displayWidth =
 			{
 				_serial?.Close();
 			}
-			catch
+			catch (Exception ex)
 			{
+				AppLog.Debug("Closing the serial port failed", ex);
 			}
 
 			_serial?.Dispose();
@@ -239,6 +241,7 @@ public sealed class TuringScreenRevA(string comPort = "AUTO", int displayWidth =
 		}
 		catch (TimeoutException)
 		{
+			// Some panels never answer the handshake; the short read is reported by the caller.
 		}
 
 		return read == count ? buffer : Array.Empty<byte>();

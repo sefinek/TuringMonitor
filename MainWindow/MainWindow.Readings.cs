@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows;
 using TuringMonitor.Logging;
 using TuringMonitor.Sensors;
@@ -114,8 +115,8 @@ public partial class MainWindow
 		rdDiskTotal.Text = $"{s.DiskTotalGb:0} GB";
 		rdDiskPct.Text = $"{s.DiskUsedPercent:0} %";
 
-		rdNetDown.Text = NetRateFormatter.Format(s.NetDownKbps, _settings.NetUnits);
-		rdNetUp.Text = NetRateFormatter.Format(s.NetUpKbps, _settings.NetUnits);
+		rdNetDown.Text = NetRateFormatter.Format(s.NetDownKbps, _settings.NetUnits, CultureInfo.CurrentCulture);
+		rdNetUp.Text = NetRateFormatter.Format(s.NetUpKbps, _settings.NetUnits, CultureInfo.CurrentCulture);
 
 		int link = _settings.NetLinkMbps > 0 ? _settings.NetLinkMbps : (int)Math.Round(s.NetLinkMbps);
 		rdNetLink.Text = link > 0

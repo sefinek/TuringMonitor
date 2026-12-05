@@ -92,14 +92,15 @@ public sealed class DashboardRenderer : IDisposable
 		int barCardH = Math.Max(34, (height - HeaderHeight - gap - netCardH - 4 * gap) / 4);
 
 		int y = HeaderHeight;
-		var cpu = new List<(string, Color)> { ($"{FormatClock(s.CpuClockMhz)}", TextColor) };
+		CultureInfo culture = ResolveCulture();
+		var cpu = new List<(string, Color)> { (FormatClock(s.CpuClockMhz, culture), TextColor) };
 		if (s.CpuTempAvailable)
 			cpu.Add(($"{s.CpuTempC:0}°C", TempColor(s.CpuTempC)));
 		DrawMetric(ref _cpuSig, g, 16, y, cardW, barCardH, CpuLabel(s.CpuName), cpu, s.CpuLoadPercent, CpuColor);
 		y += barCardH + gap;
 
 		DrawMetric(ref _ramSig, g, 16, y, cardW, barCardH, "RAM",
-			new[] { ($"{s.RamUsedGb:0.0}/{s.RamTotalGb:0.0} GB", TextColor) }, s.RamUsedPercent, RamColor);
+			new[] { (string.Create(culture, $"{s.RamUsedGb:0.0}/{s.RamTotalGb:0.0} GB"), TextColor) }, s.RamUsedPercent, RamColor);
 		y += barCardH + gap;
 
 		if (s.GpuAvailable)
@@ -108,7 +109,9 @@ public sealed class DashboardRenderer : IDisposable
 				new[] { ($"{s.GpuTempC:0}°C", TempColor(s.GpuTempC)) }, s.GpuLoadPercent, GpuColor);
 		}
 		else
+		{
 			DrawMetric(ref _gpuSig, g, 16, y, cardW, barCardH, "GPU", new[] { ("not detected", TextColor) }, 0, GpuColor, false);
+		}
 
 		y += barCardH + gap;
 
@@ -120,8 +123,8 @@ public sealed class DashboardRenderer : IDisposable
 		double linkKBps = (NetLinkMbps > 0 ? NetLinkMbps : s.NetLinkMbps) * 125.0;
 		DrawMetric(ref _netSig, g, 16, y, cardW, netCardH, "NETWORK", new[]
 		{
-			($"↓ {NetRateFormatter.Format(s.NetDownKbps, NetUnits)}", RateColor(s.NetDownKbps, linkKBps)),
-			($"↑ {NetRateFormatter.Format(s.NetUpKbps, NetUnits)}", RateColor(s.NetUpKbps, linkKBps))
+			($"↓ {NetRateFormatter.Format(s.NetDownKbps, NetUnits, culture)}", RateColor(s.NetDownKbps, linkKBps)),
+			($"↑ {NetRateFormatter.Format(s.NetUpKbps, NetUnits, culture)}", RateColor(s.NetUpKbps, linkKBps))
 		}, 0, NetColor, false);
 
 		return _bitmap!;
@@ -418,9 +421,9 @@ public sealed class DashboardRenderer : IDisposable
 		return string.Join(' ', s.Split(' ', StringSplitOptions.RemoveEmptyEntries));
 	}
 
-	private static string FormatClock(double mhz)
+	private static string FormatClock(double mhz, CultureInfo culture)
 	{
-		return mhz <= 0 ? "- GHz" : $"{mhz / 1000.0:0.00} GHz";
+		return mhz <= 0 ? "- GHz" : string.Create(culture, $"{mhz / 1000.0:0.00} GHz");
 	}
 
 	private readonly record struct MetricSignature(string Label, string Values, string PercentText, int PercentColorArgb, int FillPx);

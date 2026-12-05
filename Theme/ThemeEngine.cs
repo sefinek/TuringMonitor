@@ -114,8 +114,8 @@ public sealed class ThemeEngine(ThemeConfig config, ThemePainter painter)
 		foreach (string ifaceName in NetInterfaces)
 		{
 			ThemeNode iface = net[ifaceName];
-			DrawText(iface["UPLOAD"]["TEXT"], NetRateFormatter.Format(s.NetUpKbps, NetUnits), string.Empty, true);
-			DrawText(iface["DOWNLOAD"]["TEXT"], NetRateFormatter.Format(s.NetDownKbps, NetUnits), string.Empty, true);
+			DrawText(iface["UPLOAD"]["TEXT"], NetRateFormatter.Format(s.NetUpKbps, NetUnits, Culture), string.Empty, true);
+			DrawText(iface["DOWNLOAD"]["TEXT"], NetRateFormatter.Format(s.NetDownKbps, NetUnits, Culture), string.Empty, true);
 		}
 
 		ThemeNode date = stats["DATE"];

@@ -17,6 +17,9 @@ public sealed class MonitorService : IDisposable
 	private readonly object _gate = new();
 
 	private readonly DashboardRenderer _renderer = new();
+	private volatile int _brightness;
+	private bool _brightnessPending;
+	private int _brightnessSending;
 	private CancellationTokenSource? _cts;
 	private Task? _loop;
 
@@ -46,6 +49,7 @@ public sealed class MonitorService : IDisposable
 			_cts = new CancellationTokenSource();
 			CancellationToken token = _cts.Token;
 			IsRunning = true;
+			_brightness = settings.Brightness;
 			_loop = Task.Run(() => RunLoop(settings, token), CancellationToken.None);
 		}
 
@@ -67,25 +71,49 @@ public sealed class MonitorService : IDisposable
 		cts?.Cancel();
 		try
 		{
-			loop?.Wait(6000);
+			if (loop?.Wait(6000) == false)
+				AppLog.Warn("The monitor did not stop within 6 seconds");
 		}
-		catch
+		catch (AggregateException ex)
 		{
+			AppLog.Error(ex, "The monitor stopped with an error");
 		}
 	}
 
+	// Returns immediately: the serial port can be busy with a frame. Only the latest requested level is sent.
 	public void SetBrightness(int level)
 	{
-		lock (_gate)
+		_brightness = level;
+		Volatile.Write(ref _brightnessPending, true);
+		if (Interlocked.Exchange(ref _brightnessSending, 1) == 0)
+			Task.Run(SendBrightness);
+	}
+
+	private void SendBrightness()
+	{
+		do
 		{
-			try
+			while (Interlocked.Exchange(ref _brightnessPending, false))
 			{
-				_screen?.SetBrightness(level);
+				TuringScreenRevA? screen;
+				lock (_gate)
+				{
+					screen = _screen;
+				}
+
+				try
+				{
+					screen?.SetBrightness(_brightness);
+				}
+				catch (Exception ex) when (IsConnectionError(ex))
+				{
+					AppLog.Warn($"Failed to set brightness: {ex.Message}");
+				}
 			}
-			catch
-			{
-			}
-		}
+
+			Volatile.Write(ref _brightnessSending, 0);
+			// A request may have arrived between the last check and releasing the sender.
+		} while (Volatile.Read(ref _brightnessPending) && Interlocked.Exchange(ref _brightnessSending, 1) == 0);
 	}
 
 	private void RunLoop(MonitorSettings settings, CancellationToken token)
@@ -142,8 +170,8 @@ public sealed class MonitorService : IDisposable
 			AppLog.Info("Initializing communication...");
 			screen.InitializeComm();
 			AppLog.Info($"Display: {screen.Model}");
-			AppLog.Info($"Setting brightness to {settings.Brightness}%");
-			screen.SetBrightness(settings.Brightness);
+			AppLog.Info($"Setting brightness to {_brightness}%");
+			screen.SetBrightness(_brightness);
 			screen.ScreenOn();
 
 			lock (_gate)
@@ -160,6 +188,7 @@ public sealed class MonitorService : IDisposable
 		}
 		catch (OperationCanceledException)
 		{
+			// Stop was requested.
 		}
 		catch (Exception ex) when (IsConnectionError(ex))
 		{
@@ -180,8 +209,10 @@ public sealed class MonitorService : IDisposable
 			{
 				screen?.ScreenOff();
 			}
-			catch
+			catch (Exception ex)
 			{
+				// Expected when the display has been unplugged.
+				AppLog.Debug("Could not turn the screen off", ex);
 			}
 
 			screen?.Dispose();

@@ -25,4 +25,10 @@ public sealed class MonitorSettings
 	public bool ExitWhenAway { get; set; }
 	public bool AutoReconnect { get; set; } = true;
 	public bool CheckForUpdates { get; set; } = true;
+
+	// All properties are values or strings, so a shallow copy is a full copy.
+	public MonitorSettings Clone()
+	{
+		return (MonitorSettings)MemberwiseClone();
+	}
 }
