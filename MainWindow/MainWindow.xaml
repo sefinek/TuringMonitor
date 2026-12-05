@@ -212,7 +212,12 @@
 						           FontSize="18" FontWeight="Bold" />
 
 						<TabControl Grid.ColumnSpan="2" Style="{StaticResource SettingsTabs}">
-								<TabItem Header="Startup" Tag="&#xE7E8;" Style="{StaticResource SettingsTab}">
+								<TabItem Header="Startup" Style="{StaticResource SettingsTab}">
+									<TabItem.Tag>
+										<DataTemplate>
+											<TextBlock Text="&#xE7E8;" FontFamily="Segoe MDL2 Assets" FontSize="14" />
+										</DataTemplate>
+									</TabItem.Tag>
 									<StackPanel Style="{StaticResource SettingsPage}">
 										<TextBlock Text="WINDOWS" Style="{StaticResource SectionLabel}" />
 										<Border Style="{StaticResource SettingsCard}">
@@ -246,7 +251,12 @@
 									</StackPanel>
 								</TabItem>
 
-								<TabItem Header="General" Tag="&#xE9E9;" Style="{StaticResource SettingsTab}">
+								<TabItem Header="General" Style="{StaticResource SettingsTab}">
+									<TabItem.Tag>
+										<DataTemplate>
+											<TextBlock Text="&#xE9E9;" FontFamily="Segoe MDL2 Assets" FontSize="14" />
+										</DataTemplate>
+									</TabItem.Tag>
 									<StackPanel Style="{StaticResource SettingsPage}">
 										<TextBlock Text="MONITORING" Style="{StaticResource SectionLabel}" />
 										<Border Style="{StaticResource SettingsCard}" Padding="14">
@@ -283,14 +293,16 @@
 								</TabItem>
 
 								<TabItem Header="Date &amp; Time" Style="{StaticResource SettingsTab}">
-								<TabItem.Tag>
-									<Viewbox Width="16" Height="16" HorizontalAlignment="Left">
-										<Canvas Width="24" Height="24">
-											<Path Fill="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}"
-											      Data="F1 M19 4h-2V3a1 1 0 0 0-2 0v1H9V3a1 1 0 0 0-2 0v1H5a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3m1 15a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-7h16Zm0-9H4V7a1 1 0 0 1 1-1h2v1a1 1 0 0 0 2 0V6h6v1a1 1 0 0 0 2 0V6h2a1 1 0 0 1 1 1Z" />
-										</Canvas>
-									</Viewbox>
-								</TabItem.Tag>
+									<TabItem.Tag>
+										<DataTemplate>
+											<Viewbox Width="16" Height="16" HorizontalAlignment="Left">
+												<Canvas Width="24" Height="24">
+													<Path Fill="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}"
+													      Data="F1 M19 4h-2V3a1 1 0 0 0-2 0v1H9V3a1 1 0 0 0-2 0v1H5a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3m1 15a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-7h16Zm0-9H4V7a1 1 0 0 1 1-1h2v1a1 1 0 0 0 2 0V6h6v1a1 1 0 0 0 2 0V6h2a1 1 0 0 1 1 1Z" />
+												</Canvas>
+											</Viewbox>
+										</DataTemplate>
+									</TabItem.Tag>
 									<StackPanel Style="{StaticResource SettingsPage}">
 										<Border Style="{StaticResource SettingsCard}" Padding="14,12">
 											<StackPanel HorizontalAlignment="Center">
@@ -330,16 +342,18 @@
 								</TabItem>
 
 								<TabItem Header="Network" Style="{StaticResource SettingsTab}">
-								<TabItem.Tag>
-									<Viewbox Width="16" Height="16" HorizontalAlignment="Left">
-										<Canvas Width="24" Height="24">
-											<Path Stroke="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}"
-											      StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-											      StrokeLineJoin="Round"
-											      Data="M6 9a6 6 0 1 0 12 0A6 6 0 0 0 6 9 M12 3q2 .5 2 6c0 5.5-.667 5.667-2 6m0-12q-2 .5-2 6c0 5.5.667 5.667 2 6M6 9h12M3 20h7m4 0h7m-11 0a2 2 0 1 0 4 0a2 2 0 0 0-4 0m2-5v3" />
-										</Canvas>
-									</Viewbox>
-								</TabItem.Tag>
+									<TabItem.Tag>
+										<DataTemplate>
+											<Viewbox Width="16" Height="16" HorizontalAlignment="Left">
+												<Canvas Width="24" Height="24">
+													<Path Stroke="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}"
+													      StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+													      StrokeLineJoin="Round"
+													      Data="M6 9a6 6 0 1 0 12 0A6 6 0 0 0 6 9 M12 3q2 .5 2 6c0 5.5-.667 5.667-2 6m0-12q-2 .5-2 6c0 5.5.667 5.667 2 6M6 9h12M3 20h7m4 0h7m-11 0a2 2 0 1 0 4 0a2 2 0 0 0-4 0m2-5v3" />
+												</Canvas>
+											</Viewbox>
+										</DataTemplate>
+									</TabItem.Tag>
 									<StackPanel Style="{StaticResource SettingsPage}">
 										<TextBlock Text="ADAPTER" Style="{StaticResource SectionLabel}" />
 										<Border Style="{StaticResource SettingsCard}" Padding="14">
@@ -367,14 +381,16 @@
 								</TabItem>
 
 								<TabItem Header="Photos" Style="{StaticResource SettingsTab}">
-								<TabItem.Tag>
-									<Viewbox Width="16" Height="16" HorizontalAlignment="Left">
-										<Canvas Width="24" Height="24">
-											<Path Fill="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}"
-											      Data="F1 M5 21q-.825 0-1.412-.587T3 19V5q0-.825.588-1.412T5 3h14q.825 0 1.413.588T21 5v14q0 .825-.587 1.413T19 21zm0-2h14V5H5zm1-2h12l-3.75-5l-3 4L9 13zm-1 2V5z" />
-										</Canvas>
-									</Viewbox>
-								</TabItem.Tag>
+									<TabItem.Tag>
+										<DataTemplate>
+											<Viewbox Width="16" Height="16" HorizontalAlignment="Left">
+												<Canvas Width="24" Height="24">
+													<Path Fill="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}"
+													      Data="F1 M5 21q-.825 0-1.412-.587T3 19V5q0-.825.588-1.412T5 3h14q.825 0 1.413.588T21 5v14q0 .825-.587 1.413T19 21zm0-2h14V5H5zm1-2h12l-3.75-5l-3 4L9 13zm-1 2V5z" />
+												</Canvas>
+											</Viewbox>
+										</DataTemplate>
+									</TabItem.Tag>
 									<StackPanel Style="{StaticResource SettingsPage}">
 										<TextBlock Text="PHOTO FOLDER" Style="{StaticResource SectionLabel}" />
 										<Border Style="{StaticResource SettingsCard}" Padding="14,12">

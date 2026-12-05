@@ -489,7 +489,8 @@
 		</Setter>
 	</Style>
 
-	<!-- Settings sidebar entry; Tag holds the icon: a Segoe MDL2 Assets glyph or an element. -->
+	<!-- Settings sidebar entry; Tag holds the icon as a DataTemplate. An element would be created outside the
+	     presenter while the dialog is hidden, and its colour binding would never find it. -->
 	<Style x:Key="SettingsTab" TargetType="TabItem">
 		<Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
 		<Setter Property="FontSize" Value="13" />
@@ -501,9 +502,8 @@
 				<ControlTemplate TargetType="TabItem">
 					<Border x:Name="bd" Background="Transparent" CornerRadius="9" Margin="0,0,0,3" Height="38">
 						<StackPanel Orientation="Horizontal" Margin="13,0,8,0" VerticalAlignment="Center">
-							<ContentPresenter x:Name="icon" Content="{TemplateBinding Tag}" Width="24"
-							                  TextElement.FontFamily="Segoe MDL2 Assets" TextElement.FontSize="14"
-							                  VerticalAlignment="Center" />
+							<ContentPresenter x:Name="icon" Content="{TemplateBinding Header}"
+							                  ContentTemplate="{TemplateBinding Tag}" Width="24" VerticalAlignment="Center" />
 							<ContentPresenter ContentSource="Header" VerticalAlignment="Center" />
 						</StackPanel>
 					</Border>
