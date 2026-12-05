@@ -1,55 +1,31 @@
-using System.Drawing;
-using System.Drawing.Imaging;
+using System.Runtime.InteropServices;
+using SkiaSharp;
 
 namespace TuringMonitor.Display;
 
 internal static class ImageSerializer
 {
-	public static byte[] ToRgb565LittleEndian(Bitmap image)
+	public static void WriteRgb565LittleEndian(SKBitmap image, SKRectI region, Span<byte> output)
 	{
-		var output = new byte[image.Width * image.Height * 2];
-		WriteRgb565LittleEndian(image, output);
-		return output;
-	}
-
-	public static void WriteRgb565LittleEndian(Bitmap image, byte[] output)
-	{
-		var width = image.Width;
-		var height = image.Height;
-		if (output.Length < width * height * 2)
+		if (image.ColorType != SKColorType.Bgra8888)
+			throw new ArgumentException("Source bitmap must be BGRA8888.", nameof(image));
+		if (output.Length < region.Width * region.Height * 2)
 			throw new ArgumentException("Destination buffer is too small.", nameof(output));
 
-		var rect = new Rectangle(0, 0, width, height);
-		BitmapData data = image.LockBits(rect, ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
-		try
-		{
-			var stride = data.Stride;
-			unsafe
-			{
-				var basePtr = (byte*)data.Scan0;
-				fixed (byte* outBase = output)
-				{
-					var op = outBase;
-					for (var y = 0; y < height; y++)
-					{
-						var row = basePtr + y * stride;
-						for (var x = 0; x < width; x++)
-						{
-							var b = row[x * 4 + 0];
-							var g = row[x * 4 + 1];
-							var r = row[x * 4 + 2];
+		ReadOnlySpan<uint> pixels = MemoryMarshal.Cast<byte, uint>(image.GetPixelSpan());
+		Span<ushort> target = MemoryMarshal.Cast<byte, ushort>(output);
+		int stride = image.RowBytes / sizeof(uint);
 
-							var rgb565 = ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3);
-							*op++ = (byte)(rgb565 & 0xFF);
-							*op++ = (byte)(rgb565 >> 8);
-						}
-					}
-				}
-			}
-		}
-		finally
+		for (int y = 0; y < region.Height; y++)
 		{
-			image.UnlockBits(data);
+			ReadOnlySpan<uint> source = pixels.Slice((region.Top + y) * stride + region.Left, region.Width);
+			Span<ushort> row = target.Slice(y * region.Width, region.Width);
+
+			for (int x = 0; x < source.Length; x++)
+			{
+				uint p = source[x];
+				row[x] = (ushort)(((p >> 8) & 0xF800) | ((p >> 5) & 0x07E0) | ((p >> 3) & 0x001F));
+			}
 		}
 	}
 }

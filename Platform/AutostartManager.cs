@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Diagnostics;
-using System.IO;
 using Microsoft.Win32;
 using TuringMonitor.Logging;
 using TuringMonitor.Theme;
@@ -13,6 +12,7 @@ public static class AutostartManager
 	private const string ValueName = "TuringMonitor";
 	private const string TaskName = "TuringMonitor";
 	private const int UacDeclinedWin32Error = 1223;
+	private const string LegacyExeName = "Turing Monitor.exe";
 
 	private const string TaskDescription =
 		"Launches Turing Monitor elevated at logon, so sensors that need administrator rights (e.g. CPU temperature) "
@@ -25,14 +25,9 @@ public static class AutostartManager
 	// supports it directly. Query/Delete stay on schtasks.exe since it already handles those fine.
 	private static readonly string RegisterScriptPath = Path.Combine(ResourceLocator.DataRoot, "scripts", "autostart-register.ps1");
 
-	public static bool IsEnabled()
-	{
-		return IsRegistryEnabled() || IsAdminEnabled();
-	}
-
 	public static bool IsAdminEnabled()
 	{
-		return IsTaskRegistered();
+		return IsTaskRegistered() && IsUsableTarget(ReadTaskTarget());
 	}
 
 	// Registers autostart via the normal Run key (no elevation) or, when asAdmin is true, via a
@@ -51,7 +46,7 @@ public static class AutostartManager
 		if (asAdmin)
 		{
 			RemoveRegistryEntry();
-			if (!IsTaskRegistered())
+			if (!IsAdminEnabled())
 				CreateElevatedTask();
 		}
 		else
@@ -61,12 +56,12 @@ public static class AutostartManager
 		}
 	}
 
-	private static bool IsRegistryEnabled()
+	public static bool IsEnabled()
 	{
 		try
 		{
 			using RegistryKey? key = Registry.CurrentUser.OpenSubKey(RunKey);
-			return key?.GetValue(ValueName) is string;
+			return key?.GetValue(ValueName) is string command && IsUsableTarget(command);
 		}
 		catch (Exception ex)
 		{
@@ -80,7 +75,7 @@ public static class AutostartManager
 		using RegistryKey key = Registry.CurrentUser.OpenSubKey(RunKey, true)
 		                        ?? Registry.CurrentUser.CreateSubKey(RunKey);
 
-		var exePath = Environment.ProcessPath;
+		string? exePath = Environment.ProcessPath;
 		if (!string.IsNullOrEmpty(exePath))
 			key.SetValue(ValueName, $"\"{exePath}\"");
 	}
@@ -103,7 +98,7 @@ public static class AutostartManager
 				RedirectStandardOutput = true,
 				RedirectStandardError = true
 			};
-			using Process? process = Process.Start(psi);
+			using var process = Process.Start(psi);
 			process?.WaitForExit(5000);
 			return process?.ExitCode == 0;
 		}
@@ -113,17 +108,51 @@ public static class AutostartManager
 		}
 	}
 
+	// An autostart entry is stale when its executable is gone, or when it still points at the pre-0.2 executable
+	// left next to this one after an in-place upgrade. Entries for other installations are left alone.
+	private static bool IsUsableTarget(string? command)
+	{
+		if (string.IsNullOrWhiteSpace(command))
+			return false;
+
+		string path = command.Trim().Trim('"');
+		bool isLeftover = string.Equals(Path.GetFileName(path), LegacyExeName, StringComparison.OrdinalIgnoreCase)
+		                  && string.Equals(Path.GetDirectoryName(path), Path.GetDirectoryName(Environment.ProcessPath), StringComparison.OrdinalIgnoreCase);
+		if (File.Exists(path) && !isLeftover)
+			return true;
+
+		AppLog.Warn($"Autostart points to an outdated executable ({path}) - enable autostart and save the settings to register it again");
+		return false;
+	}
+
+	// Read through the Task Scheduler COM API, which keeps non-ASCII paths intact, unlike schtasks.exe console output.
+	private static string? ReadTaskTarget()
+	{
+		try
+		{
+			var type = Type.GetTypeFromProgID("Schedule.Service", true)!;
+			dynamic service = Activator.CreateInstance(type)!;
+			service.Connect();
+			return (string)service.GetFolder("\\").GetTask(TaskName).Definition.Actions.Item(1).Path;
+		}
+		catch (Exception ex)
+		{
+			AppLog.Error(ex, "Failed to read the autostart task");
+			return null;
+		}
+	}
+
 	private static void CreateElevatedTask()
 	{
-		var exePath = Environment.ProcessPath;
+		string? exePath = Environment.ProcessPath;
 		if (string.IsNullOrEmpty(exePath))
 			throw new InvalidOperationException("Could not resolve the application path.");
 
 		if (!File.Exists(RegisterScriptPath))
 			throw new InvalidOperationException($"Missing autostart script: {RegisterScriptPath}");
 
-		var args = "-NoProfile -ExecutionPolicy Bypass -File "
-		           + $"\"{RegisterScriptPath}\" -TaskName \"{TaskName}\" -ExePath \"{exePath}\" -Description \"{TaskDescription}\"";
+		string args = "-NoProfile -ExecutionPolicy Bypass -File "
+		              + $"\"{RegisterScriptPath}\" -TaskName \"{TaskName}\" -ExePath \"{exePath}\" -Description \"{TaskDescription}\"";
 		RunElevated("powershell.exe", args, "register the elevated autostart task");
 	}
 

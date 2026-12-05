@@ -1,0 +1,335 @@
+<Window x:Class="TuringMonitor.MainWindow"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Turing Monitor" Icon="/app.ico" Width="1300" Height="790" MinWidth="1000" MinHeight="600"
+        WindowStartupLocation="CenterScreen" WindowDecorations="BorderOnly"
+        ExtendClientAreaToDecorationsHint="True"
+        Background="{DynamicResource AppBgBrush}" Foreground="{DynamicResource TextBrush}">
+
+	<Border BorderBrush="{DynamicResource OutlineBrush}" BorderThickness="1">
+		<Grid RowDefinitions="44,*">
+
+			<Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,*,Auto">
+				<Border Grid.ColumnSpan="4" Background="Transparent" WindowDecorationProperties.ElementRole="TitleBar" />
+
+				<StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" Margin="16,0,6,0"
+				            VerticalAlignment="Center" IsHitTestVisible="False">
+					<Image Width="22" Height="22" Source="/app.ico" RenderOptions.BitmapInterpolationMode="HighQuality" />
+					<TextBlock Text="Turing Monitor" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+				</StackPanel>
+
+				<StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+					<Button x:Name="btnVersion" Classes="link" Click="btnVersion_Click" ToolTip.Tip="About" />
+					<Button x:Name="btnGitHub" Classes="link" Click="btnGitHub_Click" ToolTip.Tip="Open the GitHub repository">
+						<StackPanel Orientation="Horizontal" Spacing="5">
+							<TextBlock Classes="icon" FontSize="11" Text="&#xE71B;" />
+							<TextBlock Text="GitHub" />
+						</StackPanel>
+					</Button>
+				</StackPanel>
+
+				<StackPanel Grid.Column="3" Orientation="Horizontal">
+					<Button x:Name="btnReadings" Classes="caption" Click="btnReadings_Click" ToolTip.Tip="Live readings">
+						<TextBlock Classes="icon" Text="&#xE9D9;" />
+					</Button>
+					<Button x:Name="btnFolder" Classes="caption" Click="btnFolder_Click" ToolTip.Tip="Open data folder">
+						<TextBlock Classes="icon" Text="&#xE8B7;" />
+					</Button>
+					<Button x:Name="btnSettings" Classes="caption" Click="btnSettings_Click" ToolTip.Tip="Settings">
+						<TextBlock Classes="icon" Text="&#xE713;" />
+					</Button>
+					<Button x:Name="btnMin" Classes="caption" Click="btnMin_Click" ToolTip.Tip="Minimize">
+						<TextBlock Classes="icon small" Text="&#xE921;" />
+					</Button>
+					<Button x:Name="btnClose" Classes="caption close" Click="btnClose_Click" ToolTip.Tip="Close">
+						<TextBlock Classes="icon small" Text="&#xE8BB;" />
+					</Button>
+				</StackPanel>
+			</Grid>
+
+			<Grid Grid.Row="1" ColumnDefinitions="2*,20,3*" Margin="20,8,20,20">
+
+				<DockPanel Grid.Column="0">
+					<StackPanel DockPanel.Dock="Top">
+						<TextBlock Classes="sectionLabel large" Text="DISPLAY PORT" />
+						<Grid ColumnDefinitions="*,8,Auto" Margin="0,0,0,16">
+							<ComboBox Grid.Column="0" x:Name="cmbPort" />
+							<Button Grid.Column="2" x:Name="btnRefresh" Content="Refresh" Width="80" VerticalAlignment="Stretch"
+							        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+							        Click="btnRefresh_Click" />
+						</Grid>
+
+						<Grid>
+							<TextBlock Classes="sectionLabel large" Text="BRIGHTNESS" />
+							<TextBlock x:Name="lblBrightness" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Right" />
+						</Grid>
+						<Slider x:Name="sldBrightness" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" />
+					</StackPanel>
+
+					<Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,10,*" Margin="0,14,0,0">
+						<Button Grid.Column="0" x:Name="btnStart" Classes="accent wide" Content="Start" Click="btnStart_Click" />
+						<Button Grid.Column="2" x:Name="btnStop" Classes="wide" Content="Stop" IsEnabled="False" Click="btnStop_Click" />
+					</Grid>
+
+					<Border Classes="card" Margin="0,14,0,0" Padding="10">
+						<ScrollViewer x:Name="logScroll">
+							<SelectableTextBlock x:Name="txtLog" Foreground="{DynamicResource MutedBrush}"
+							                     FontFamily="{DynamicResource MonoFont}" FontSize="11.5" TextWrapping="Wrap" />
+						</ScrollViewer>
+					</Border>
+				</DockPanel>
+
+				<Border Grid.Column="2" Classes="card" Padding="18">
+					<DockPanel>
+						<Grid DockPanel.Dock="Top" Margin="2,0,2,14">
+							<TextBlock Classes="sectionLabel large" Text="SCREEN PREVIEW" Margin="0" VerticalAlignment="Center" />
+							<StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+								<Ellipse x:Name="statusDot" Width="11" Height="11" Fill="{DynamicResource MutedBrush}"
+								         VerticalAlignment="Center" />
+								<TextBlock x:Name="lblConn" Classes="muted" Text="Disconnected" FontSize="13" VerticalAlignment="Center" />
+							</StackPanel>
+						</Grid>
+
+						<Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,14,*" Margin="0,16,0,0">
+							<StackPanel Grid.Column="0">
+								<TextBlock Classes="sectionLabel" Text="ORIENTATION" />
+								<ComboBox x:Name="cmbOrientation" />
+							</StackPanel>
+							<StackPanel Grid.Column="2">
+								<TextBlock Classes="sectionLabel" Text="THEME" />
+								<ComboBox x:Name="cmbTheme" />
+							</StackPanel>
+						</Grid>
+
+						<Viewbox Stretch="Uniform">
+							<Border CornerRadius="10" Background="Black" ClipToBounds="True" MinWidth="320" MinHeight="200"
+							        Margin="20" BoxShadow="0 0 30 0 #99000000">
+								<Panel>
+									<Image x:Name="imgPreview" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" />
+									<StackPanel x:Name="previewHint" Spacing="12" VerticalAlignment="Center" HorizontalAlignment="Center">
+										<TextBlock Classes="icon" Text="&#xE7F4;" FontSize="44" Foreground="{DynamicResource OutlineBrush}" />
+										<TextBlock Classes="muted" Text="Press Start to launch the preview" FontSize="12"
+										           HorizontalAlignment="Center" />
+									</StackPanel>
+								</Panel>
+							</Border>
+						</Viewbox>
+					</DockPanel>
+				</Border>
+			</Grid>
+
+			<Panel x:Name="settingsOverlay" Grid.RowSpan="2" Classes="overlay" IsVisible="False">
+				<Border Classes="card" Width="720">
+					<ScrollViewer>
+						<StackPanel Margin="24">
+							<Panel Margin="0,0,0,18">
+								<TextBlock Classes="overlayTitle" Text="Settings" />
+								<Button x:Name="btnSettingsClose" Classes="caption close overlayClose" Click="btnSettingsClose_Click"
+								        ToolTip.Tip="Close">
+									<TextBlock Classes="icon small" Text="&#xE8BB;" />
+								</Button>
+							</Panel>
+
+							<Grid ColumnDefinitions="*,32,*">
+								<StackPanel Grid.Column="0">
+									<TextBlock Classes="groupHeader" Text="Startup" />
+									<ToggleSwitch x:Name="chkResetOnStartup" Classes="setting" Tag="Reset display on startup" />
+									<ToggleSwitch x:Name="chkStartMinimized" Classes="setting" Tag="Start minimized" />
+									<ToggleSwitch x:Name="chkAutostart" Classes="setting" Tag="Run at Windows startup"
+									              IsCheckedChanged="chkAutostart_CheckedChanged" />
+									<ToggleSwitch x:Name="chkAutostartAdmin" Classes="setting" Tag="Run as administrator" Margin="24,0,0,0"
+									              ToolTip.Tip="Registers a scheduled task instead of the normal startup entry, so the app launches elevated at logon (needed for sensors like CPU temperature). Windows will ask you to confirm with UAC once, right now, when you save." />
+									<ToggleSwitch x:Name="chkAutoStartMonitor" Classes="setting" Tag="Start monitoring on launch" />
+									<ToggleSwitch x:Name="chkAutoReconnect" Classes="setting" Tag="Auto-reconnect to display"
+									              ToolTip.Tip="When the display disconnects, automatically try to reconnect every 5 seconds until it is found again or you press Stop." />
+									<ToggleSwitch x:Name="chkCheckForUpdates" Classes="setting" Tag="Check for updates on startup"
+									              ToolTip.Tip="On launch, checks GitHub for a newer release. If one is found, the version label in the top-left corner turns into a link to the release page." />
+
+									<TextBlock Classes="groupHeader" Text="General" Margin="0,12,0,8" />
+									<TextBlock Classes="sectionLabel" Text="REFRESH INTERVAL" />
+									<ComboBox x:Name="cmbInterval" Margin="0,0,0,12" />
+									<TextBlock Classes="sectionLabel" Text="DISK" />
+									<ComboBox x:Name="cmbDisk" />
+
+									<TextBlock Classes="groupHeader" Text="Out of home" Margin="0,14,0,8" />
+									<ToggleSwitch x:Name="chkExitWhenNoEthernet" Classes="setting" Tag="Exit when Ethernet is disconnected"
+									              ToolTip.Tip="On launch, close automatically if there is no active wired Ethernet connection (Wi-Fi and virtual adapters are ignored)." />
+									<ToggleSwitch x:Name="chkExitWhenAway" Classes="setting" Tag="Away mode (exit until display is found)"
+									              ToolTip.Tip="Turn this on before leaving. On launch it closes the app while the display is not connected, and switches itself off once the display is detected again." />
+								</StackPanel>
+
+								<StackPanel Grid.Column="2">
+									<TextBlock Classes="groupHeader" Text="Date &amp; Time" />
+									<TextBlock Classes="sectionLabel" Text="LANGUAGE" />
+									<ComboBox x:Name="cmbLocale" Margin="0,0,0,12" />
+
+									<Grid ColumnDefinitions="*,12,*" Margin="0,0,0,8">
+										<StackPanel Grid.Column="0">
+											<TextBlock Classes="sectionLabel" Text="TIME FORMAT" />
+											<TextBox x:Name="txtTimeFormat" Classes="mono" />
+										</StackPanel>
+										<StackPanel Grid.Column="2">
+											<TextBlock Classes="sectionLabel" Text="DATE FORMAT" />
+											<TextBox x:Name="txtDateFormat" Classes="mono" />
+										</StackPanel>
+									</Grid>
+
+									<TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,24"
+									           Text="Examples: HH:mm:ss · dddd, dd MMMM yyyy (names follow the language)" />
+
+									<TextBlock Classes="groupHeader" Text="Network" />
+									<TextBlock Classes="sectionLabel" Text="INTERFACE" />
+									<ComboBox x:Name="cmbNetInterface" Margin="0,0,0,12" />
+
+									<Grid ColumnDefinitions="*,12,*">
+										<StackPanel Grid.Column="0">
+											<TextBlock Classes="sectionLabel" Text="LINK SPEED" />
+											<ComboBox x:Name="cmbLinkSpeed" />
+										</StackPanel>
+										<StackPanel Grid.Column="2">
+											<TextBlock Classes="sectionLabel" Text="UNITS" />
+											<ComboBox x:Name="cmbUnits" />
+										</StackPanel>
+									</Grid>
+								</StackPanel>
+							</Grid>
+
+							<Button Classes="accent wide" Content="Save" Margin="0,18,0,0" Click="btnSaveSettings_Click" />
+						</StackPanel>
+					</ScrollViewer>
+				</Border>
+			</Panel>
+
+			<Panel x:Name="readingsOverlay" Grid.RowSpan="2" Classes="overlay" IsVisible="False">
+				<Border Classes="card" Width="460">
+					<ScrollViewer>
+						<StackPanel Margin="20">
+							<Panel Margin="0,0,0,18">
+								<TextBlock Classes="overlayTitle" Text="Live readings" />
+								<Button x:Name="btnReadingsClose" Classes="caption close overlayClose" Click="btnReadingsClose_Click"
+								        ToolTip.Tip="Close">
+									<TextBlock Classes="icon small" Text="&#xE8BB;" />
+								</Button>
+							</Panel>
+
+							<StackPanel Classes="readingGroup">
+								<StackPanel Classes="readingHeader">
+									<Border Background="{DynamicResource CpuAccentBrush}" />
+									<TextBlock Text="CPU" />
+									<TextBlock x:Name="rdCpuName" Classes="muted" Text="-" />
+								</StackPanel>
+								<Grid Classes="reading">
+									<TextBlock Classes="muted" Text="Load" />
+									<TextBlock x:Name="rdCpuLoad" Text="-" />
+								</Grid>
+								<Grid Classes="reading">
+									<TextBlock Classes="muted" Text="Clock" />
+									<TextBlock x:Name="rdCpuClock" Text="-" />
+								</Grid>
+								<Grid Classes="reading">
+									<TextBlock Classes="muted" Text="Temperature" />
+									<TextBlock x:Name="rdCpuTemp" Text="-" />
+								</Grid>
+							</StackPanel>
+
+							<StackPanel Classes="readingGroup">
+								<StackPanel Classes="readingHeader">
+									<Border Background="{DynamicResource GpuAccentBrush}" />
+									<TextBlock Text="GPU" />
+									<TextBlock x:Name="rdGpuName" Classes="muted" Text="-" />
+								</StackPanel>
+								<Grid Classes="reading">
+									<TextBlock Classes="muted" Text="Load" />
+									<TextBlock x:Name="rdGpuLoad" Text="-" />
+								</Grid>
+								<Grid Classes="reading">
+									<TextBlock Classes="muted" Text="Temperature" />
+									<TextBlock x:Name="rdGpuTemp" Text="-" />
+								</Grid>
+								<Grid Classes="reading">
+									<TextBlock Classes="muted" Text="Memory" />
+									<TextBlock x:Name="rdGpuMem" Text="-" />
+								</Grid>
+							</StackPanel>
+
+							<StackPanel Classes="readingGroup">
+								<StackPanel Classes="readingHeader">
+									<Border Background="{DynamicResource RamAccentBrush}" />
+									<TextBlock Text="MEMORY" />
+								</StackPanel>
+								<Grid Classes="reading">
+									<TextBlock Classes="muted" Text="Used" />
+									<TextBlock x:Name="rdRamUsed" Text="-" />
+								</Grid>
+								<Grid Classes="reading">
+									<TextBlock Classes="muted" Text="Total" />
+									<TextBlock x:Name="rdRamTotal" Text="-" />
+								</Grid>
+								<Grid Classes="reading">
+									<TextBlock Classes="muted" Text="Usage" />
+									<TextBlock x:Name="rdRamPct" Text="-" />
+								</Grid>
+							</StackPanel>
+
+							<StackPanel Classes="readingGroup">
+								<StackPanel Classes="readingHeader">
+									<Border Background="{DynamicResource DiskAccentBrush}" />
+									<TextBlock Text="STORAGE" />
+								</StackPanel>
+								<Grid Classes="reading">
+									<TextBlock Classes="muted" Text="Used" />
+									<TextBlock x:Name="rdDiskUsed" Text="-" />
+								</Grid>
+								<Grid Classes="reading">
+									<TextBlock Classes="muted" Text="Total" />
+									<TextBlock x:Name="rdDiskTotal" Text="-" />
+								</Grid>
+								<Grid Classes="reading">
+									<TextBlock Classes="muted" Text="Usage" />
+									<TextBlock x:Name="rdDiskPct" Text="-" />
+								</Grid>
+							</StackPanel>
+
+							<StackPanel Classes="readingGroup last">
+								<StackPanel Classes="readingHeader">
+									<Border Background="{DynamicResource NetAccentBrush}" />
+									<TextBlock Text="NETWORK" />
+								</StackPanel>
+								<Grid Classes="reading">
+									<TextBlock Classes="muted" Text="Download" />
+									<TextBlock x:Name="rdNetDown" Text="-" />
+								</Grid>
+								<Grid Classes="reading">
+									<TextBlock Classes="muted" Text="Upload" />
+									<TextBlock x:Name="rdNetUp" Text="-" />
+								</Grid>
+								<Grid Classes="reading">
+									<TextBlock Classes="muted" Text="Link speed" />
+									<TextBlock x:Name="rdNetLink" Text="-" />
+								</Grid>
+							</StackPanel>
+						</StackPanel>
+					</ScrollViewer>
+				</Border>
+			</Panel>
+
+			<Panel x:Name="aboutOverlay" Grid.RowSpan="2" Classes="overlay" IsVisible="False">
+				<Border Classes="card" Width="360">
+					<StackPanel Margin="20">
+						<Panel Margin="0,0,0,18">
+							<TextBlock Classes="overlayTitle" Text="About" />
+							<Button x:Name="btnAboutClose" Classes="caption close overlayClose" Click="btnAboutClose_Click"
+							        ToolTip.Tip="Close">
+								<TextBlock Classes="icon small" Text="&#xE8BB;" />
+							</Button>
+						</Panel>
+
+						<TextBlock Text="Turing Monitor" FontWeight="SemiBold" />
+						<TextBlock x:Name="lblAboutVersion" Classes="muted" Margin="0,4,0,0" />
+						<TextBlock Classes="muted" Text="© 2026 Sefinek" Margin="0,12,0,0" />
+					</StackPanel>
+				</Border>
+			</Panel>
+		</Grid>
+	</Border>
+</Window>

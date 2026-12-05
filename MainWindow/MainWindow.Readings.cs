@@ -1,4 +1,5 @@
-using System.Windows;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
 using TuringMonitor.Logging;
 using TuringMonitor.Sensors;
 
@@ -11,28 +12,28 @@ public partial class MainWindow
 	private CancellationTokenSource? _readingsCts;
 	private Task? _readingsLoop;
 
-	private void btnReadings_Click(object sender, RoutedEventArgs e)
+	private void btnReadings_Click(object? sender, RoutedEventArgs e)
 	{
 		if (_lastStats is not null)
 			RenderReadings(_lastStats);
 
-		readingsOverlay.Visibility = Visibility.Visible;
+		readingsOverlay.IsVisible = true;
 		_readingsActive = true;
 		EnsureReadingsLoop();
 	}
 
-	private void btnReadingsClose_Click(object sender, RoutedEventArgs e)
+	private void btnReadingsClose_Click(object? sender, RoutedEventArgs e)
 	{
-		readingsOverlay.Visibility = Visibility.Collapsed;
+		readingsOverlay.IsVisible = false;
 		_readingsActive = false;
 	}
 
 	private void OnStatsUpdated(SystemStats stats)
 	{
 		_lastStats = stats;
-		Dispatcher.BeginInvoke(() =>
+		Dispatcher.UIThread.Post(() =>
 		{
-			if (readingsOverlay.Visibility == Visibility.Visible)
+			if (readingsOverlay.IsVisible)
 				RenderReadings(stats);
 		});
 	}
@@ -45,6 +46,13 @@ public partial class MainWindow
 		_readingsCts = new CancellationTokenSource();
 		CancellationToken token = _readingsCts.Token;
 		_readingsLoop = Task.Run(() => ReadingsLoop(token));
+	}
+
+	private void StopReadingsLoop()
+	{
+		_readingsCts?.Cancel();
+		_readingsLoop?.Wait(2000);
+		_readingsCts?.Dispose();
 	}
 
 	private void ReadingsLoop(CancellationToken token)
@@ -63,9 +71,9 @@ public partial class MainWindow
 					};
 					SystemStats stats = hub.Read();
 					_lastStats = stats;
-					Dispatcher.BeginInvoke(() =>
+					Dispatcher.UIThread.Post(() =>
 					{
-						if (readingsOverlay.Visibility == Visibility.Visible)
+						if (readingsOverlay.IsVisible)
 							RenderReadings(stats);
 					});
 				}
@@ -93,7 +101,7 @@ public partial class MainWindow
 	{
 		rdCpuName.Text = s.CpuName;
 		rdCpuLoad.Text = $"{s.CpuLoadPercent:0} %";
-		rdCpuClock.Text = s.CpuClockMhz > 0 ? $"{s.CpuClockMhz / 1000.0:0.00} GHz" : "—";
+		rdCpuClock.Text = s.CpuClockMhz > 0 ? $"{s.CpuClockMhz / 1000.0:0.00} GHz" : "-";
 		rdCpuTemp.Text = s.CpuTempAvailable ? $"{s.CpuTempC:0} °C" : "n/a";
 
 		rdGpuName.Text = s.GpuAvailable ? s.GpuName : "GPU (none)";
@@ -112,7 +120,7 @@ public partial class MainWindow
 		rdNetDown.Text = NetRateFormatter.Format(s.NetDownKbps, _settings.NetUnits);
 		rdNetUp.Text = NetRateFormatter.Format(s.NetUpKbps, _settings.NetUnits);
 
-		var link = _settings.NetLinkMbps > 0 ? _settings.NetLinkMbps : (int)Math.Round(s.NetLinkMbps);
+		int link = _settings.NetLinkMbps > 0 ? _settings.NetLinkMbps : (int)Math.Round(s.NetLinkMbps);
 		rdNetLink.Text = link > 0
 			? $"{link} Mb/s ({(_settings.NetLinkMbps > 0 ? "manual" : "auto")})"
 			: "unknown";

@@ -1,8 +1,8 @@
-using System.Diagnostics;
-using System.IO;
 using System.Net.NetworkInformation;
-using System.Windows;
-using System.Windows.Controls;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
 using TuringMonitor.Configuration;
 using TuringMonitor.Display;
 using TuringMonitor.Logging;
@@ -80,8 +80,10 @@ public partial class MainWindow
 		try
 		{
 			foreach (DriveInfo drive in DriveInfo.GetDrives())
+			{
 				if (drive is { IsReady: true, DriveType: DriveType.Fixed })
 					disks.Add(new DiskOption(drive.Name.TrimEnd('\\'), drive.Name));
+			}
 		}
 		catch
 		{
@@ -90,42 +92,43 @@ public partial class MainWindow
 		cmbDisk.ItemsSource = disks;
 
 		var themes = new List<ThemeItem> { new(BuiltInDashboardLabel, true, true) };
-		foreach (var name in ResourceLocator.ListThemes())
+		foreach (string name in ResourceLocator.ListThemes())
 			themes.Add(new ThemeItem(name, IsThemeCompatible(name), false));
 		cmbTheme.ItemsSource = themes;
 	}
 
-	private void btnSettings_Click(object sender, RoutedEventArgs e)
+	private void btnSettings_Click(object? sender, RoutedEventArgs e)
 	{
-		settingsOverlay.Visibility = Visibility.Visible;
+		settingsOverlay.IsVisible = true;
 	}
 
-	private void btnSettingsClose_Click(object sender, RoutedEventArgs e)
+	private void btnSettingsClose_Click(object? sender, RoutedEventArgs e)
 	{
-		settingsOverlay.Visibility = Visibility.Collapsed;
+		settingsOverlay.IsVisible = false;
 	}
 
-	private void btnFolder_Click(object sender, RoutedEventArgs e)
+	private void btnFolder_Click(object? sender, RoutedEventArgs e)
 	{
 		try
 		{
-			var dir = SettingsStore.DataDirectory;
-			Directory.CreateDirectory(dir);
-			Process.Start(new ProcessStartInfo { FileName = dir, UseShellExecute = true });
+			Directory.CreateDirectory(SettingsStore.DataDirectory);
 		}
 		catch (Exception ex)
 		{
-			AppLog.Error(ex, "Failed to open data folder");
+			AppLog.Error(ex, "Failed to create data folder");
+			return;
 		}
+
+		OpenWithShell(SettingsStore.DataDirectory, "Failed to open data folder");
 	}
 
-	private void btnRefresh_Click(object sender, RoutedEventArgs e)
+	private void btnRefresh_Click(object? sender, RoutedEventArgs e)
 	{
 		RefreshPorts();
 		AppLog.Info("COM ports refreshed");
 	}
 
-	private void btnSaveSettings_Click(object sender, RoutedEventArgs e)
+	private void btnSaveSettings_Click(object? sender, RoutedEventArgs e)
 	{
 		_settings.ComPort = cmbPort.SelectedItem as string ?? "AUTO";
 		_settings.Brightness = (int)sldBrightness.Value;
@@ -137,8 +140,8 @@ public partial class MainWindow
 		_settings.Autostart = chkAutostart.IsChecked == true;
 		_settings.AutostartAsAdmin = _settings.Autostart && chkAutostartAdmin.IsChecked == true;
 		_settings.ThemeName = SelectedThemeName();
-		_settings.TimeFormat = txtTimeFormat.Text;
-		_settings.DateFormat = txtDateFormat.Text;
+		_settings.TimeFormat = txtTimeFormat.Text ?? "";
+		_settings.DateFormat = txtDateFormat.Text ?? "";
 		_settings.DateCulture = (cmbLocale.SelectedItem as LocaleOption)?.Culture ?? "";
 		_settings.NetLinkMbps = (cmbLinkSpeed.SelectedItem as LinkSpeedOption)?.Mbps ?? 0;
 		_settings.NetUnits = (cmbUnits.SelectedItem as UnitsOption)?.Value ?? "bytes";
@@ -151,7 +154,7 @@ public partial class MainWindow
 
 		SettingsStore.Save(_settings);
 		AppLog.Info("Settings saved");
-		settingsOverlay.Visibility = Visibility.Collapsed;
+		settingsOverlay.IsVisible = false;
 		MarkPending();
 
 		ApplyAutostart(_settings.Autostart, _settings.AutostartAsAdmin);
@@ -177,15 +180,15 @@ public partial class MainWindow
 			}
 			finally
 			{
-				Dispatcher.BeginInvoke(RefreshAutostartUi);
+				Dispatcher.UIThread.Post(RefreshAutostartUi);
 			}
 		});
 	}
 
 	private void RefreshAutostartUi()
 	{
-		var asAdmin = AutostartManager.IsAdminEnabled();
-		var enabled = asAdmin || AutostartManager.IsEnabled();
+		bool asAdmin = AutostartManager.IsAdminEnabled();
+		bool enabled = asAdmin || AutostartManager.IsEnabled();
 
 		if (_settings.Autostart != enabled || _settings.AutostartAsAdmin != asAdmin)
 		{
@@ -200,7 +203,7 @@ public partial class MainWindow
 		chkAutostartAdmin.IsEnabled = enabled;
 	}
 
-	private void chkAutostart_CheckedChanged(object sender, RoutedEventArgs e)
+	private void chkAutostart_CheckedChanged(object? sender, RoutedEventArgs e)
 	{
 		chkAutostartAdmin.IsEnabled = chkAutostart.IsChecked == true;
 		if (chkAutostart.IsChecked != true)
@@ -214,6 +217,7 @@ public partial class MainWindow
 		cmbPort.SelectedItem ??= "AUTO";
 
 		sldBrightness.Value = _settings.Brightness;
+		ShowBrightness(_settings.Brightness);
 
 		SelectOrDefault<OrientationOption>(cmbOrientation, o => o.Value == _settings.Orientation);
 		SelectOrDefault<IntervalOption>(cmbInterval, i => i.Ms == _settings.IntervalMs);
@@ -243,9 +247,20 @@ public partial class MainWindow
 		SelectOrDefault<ThemeItem>(cmbTheme, t => string.IsNullOrEmpty(_settings.ThemeName)
 			? t.IsDashboard
 			: !t.IsDashboard && t.Name == _settings.ThemeName);
+	}
 
-		if (_settings.StartMinimized)
-			WindowState = WindowState.Minimized;
+	// Subscribed only after the saved values are loaded, so restoring them does not count as a user change.
+	private void SubscribeToInputChanges()
+	{
+		cmbPort.SelectionChanged += cmbPort_SelectionChanged;
+		cmbOrientation.SelectionChanged += cmbOrientation_SelectionChanged;
+		cmbTheme.SelectionChanged += cmbTheme_SelectionChanged;
+		sldBrightness.ValueChanged += sldBrightness_ValueChanged;
+	}
+
+	private void ShowBrightness(int level)
+	{
+		lblBrightness.Text = $"{level}%";
 	}
 
 	private static void SelectOrDefault<T>(ComboBox combo, Func<T, bool> predicate) where T : class
@@ -265,7 +280,7 @@ public partial class MainWindow
 		{
 		}
 
-		var current = cmbPort.SelectedItem as string;
+		string? current = cmbPort.SelectedItem as string;
 		cmbPort.ItemsSource = items;
 		cmbPort.SelectedItem = current is not null && items.Contains(current) ? current : "AUTO";
 	}
@@ -302,7 +317,7 @@ public partial class MainWindow
 	{
 		try
 		{
-			var (w, h) = ThemeConfig.QuickCanvasSize(name);
+			(int w, int h) = ThemeConfig.QuickCanvasSize(name);
 			return Math.Min(w, h) == 320 && Math.Max(w, h) == 480;
 		}
 		catch
@@ -311,19 +326,15 @@ public partial class MainWindow
 		}
 	}
 
-	private void cmbOrientation_SelectionChanged(object sender, SelectionChangedEventArgs e)
+	private void cmbOrientation_SelectionChanged(object? sender, SelectionChangedEventArgs e)
 	{
-		if (!IsLoaded)
-			return;
 		_settings.Orientation = (cmbOrientation.SelectedItem as OrientationOption)?.Value ?? Orientation.Landscape;
 		SettingsStore.Save(_settings);
 		MarkPending();
 	}
 
-	private void cmbTheme_SelectionChanged(object sender, SelectionChangedEventArgs e)
+	private void cmbTheme_SelectionChanged(object? sender, SelectionChangedEventArgs e)
 	{
-		if (!IsLoaded)
-			return;
 		_settings.ThemeName = SelectedThemeName();
 		SettingsStore.Save(_settings);
 		AppLog.Info(string.IsNullOrEmpty(_settings.ThemeName)
@@ -335,23 +346,17 @@ public partial class MainWindow
 		UpdateControlState();
 	}
 
-	private void cmbPort_SelectionChanged(object sender, SelectionChangedEventArgs e)
+	private void cmbPort_SelectionChanged(object? sender, SelectionChangedEventArgs e)
 	{
-		if (!IsLoaded)
-			return;
 		_settings.ComPort = cmbPort.SelectedItem as string ?? "AUTO";
 		SettingsStore.Save(_settings);
 		MarkPending();
 	}
 
-	private void sldBrightness_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+	private void sldBrightness_ValueChanged(object? sender, RangeBaseValueChangedEventArgs e)
 	{
-		if (lblBrightness is not null)
-			lblBrightness.Text = $"{(int)e.NewValue}%";
+		ShowBrightness((int)e.NewValue);
 		_service.SetBrightness((int)e.NewValue);
-
-		if (!IsLoaded)
-			return;
 		_settings.Brightness = (int)e.NewValue;
 		SettingsStore.Save(_settings);
 	}
@@ -366,8 +371,8 @@ public partial class MainWindow
 
 	private void UpdateControlState()
 	{
-		var running = _service.IsRunning;
-		var isDashboard = string.IsNullOrEmpty(SelectedThemeName());
+		bool running = _service.IsRunning;
+		bool isDashboard = string.IsNullOrEmpty(SelectedThemeName());
 
 		btnStop.IsEnabled = running;
 		cmbPort.IsEnabled = !running;

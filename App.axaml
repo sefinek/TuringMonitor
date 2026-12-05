@@ -1,0 +1,50 @@
+<Application x:Class="TuringMonitor.App"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Name="Turing Monitor"
+             RequestedThemeVariant="Dark">
+
+	<Application.Resources>
+		<ResourceDictionary>
+			<SolidColorBrush x:Key="AppBgBrush" Color="#0B0D12" />
+			<SolidColorBrush x:Key="SurfaceBrush" Color="#161A22" />
+			<SolidColorBrush x:Key="OutlineBrush" Color="#2A3140" />
+			<SolidColorBrush x:Key="TextBrush" Color="#EAEDF5" />
+			<SolidColorBrush x:Key="MutedBrush" Color="#8A93A6" />
+
+			<!-- Fluent2 derives much paler shades for the dark variant, so the accent ramp is pinned here -->
+			<Color x:Key="SystemAccentColor">#5B8CFF</Color>
+			<Color x:Key="SystemAccentColorLight1">#4F7FEE</Color>
+			<Color x:Key="SystemAccentColorLight2">#5B8CFF</Color>
+			<Color x:Key="SystemAccentColorLight3">#7AA2FF</Color>
+
+			<!-- Category accents - keep in sync with TuringMonitor.Theme.AccentPalette (used by DashboardRenderer) -->
+			<SolidColorBrush x:Key="CpuAccentBrush" Color="#50AAFF" />
+			<SolidColorBrush x:Key="RamAccentBrush" Color="#8C78FF" />
+			<SolidColorBrush x:Key="GpuAccentBrush" Color="#6EDC8C" />
+			<SolidColorBrush x:Key="DiskAccentBrush" Color="#FFB450" />
+			<SolidColorBrush x:Key="NetAccentBrush" Color="#FF6E96" />
+
+			<FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+			<FontFamily x:Key="MonoFont">Cascadia Mono, Consolas</FontFamily>
+		</ResourceDictionary>
+	</Application.Resources>
+
+	<Application.Styles>
+		<Fluent2Theme />
+		<StyleInclude Source="/Theme/Styles.axaml" />
+	</Application.Styles>
+
+	<TrayIcon.Icons>
+		<TrayIcons>
+			<TrayIcon Icon="/app.ico" ToolTipText="Turing Monitor" Clicked="TrayOpen_Click">
+				<TrayIcon.Menu>
+					<NativeMenu>
+						<NativeMenuItem Header="Open" Click="TrayOpen_Click" />
+						<NativeMenuItem Header="Exit" Click="TrayExit_Click" />
+					</NativeMenu>
+				</TrayIcon.Menu>
+			</TrayIcon>
+		</TrayIcons>
+	</TrayIcon.Icons>
+</Application>

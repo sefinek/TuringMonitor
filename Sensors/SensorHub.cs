@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.IO;
 using System.Management;
 using System.Net.NetworkInformation;
 using System.Runtime.InteropServices;
@@ -67,9 +66,12 @@ public sealed class SensorHub : IDisposable
 			{
 				Logger.Info("CPU temperature: unavailable on this hardware");
 				if (_hardware.CpuTemperatureSensorBlocked)
+				{
 					Logger.Info("A temperature sensor was found but reads 0 - likely blocked by Windows Memory Integrity "
 					            + "(Core Isolation) or another tool holding exclusive access (Ryzen Master, HWiNFO, Armoury Crate, MSI Center, etc.)");
-				var sensors = string.Join(" | ", _hardware.DescribeCpuSensors());
+				}
+
+				string sensors = string.Join(" | ", _hardware.DescribeCpuSensors());
 				Logger.Debug($"CPU sensors reported by LibreHardwareMonitor: {(sensors.Length == 0 ? "(none)" : sensors)}");
 			}
 		}
@@ -151,14 +153,14 @@ public sealed class SensorHub : IDisposable
 
 		try
 		{
-			var best = double.NaN;
+			double best = double.NaN;
 			foreach (ManagementBaseObject obj in _thermalSearcher.Get())
 			{
-				var raw = obj["CurrentTemperature"];
+				object? raw = obj["CurrentTemperature"];
 				if (raw is null)
 					continue;
 
-				var celsius = Convert.ToDouble(raw, CultureInfo.InvariantCulture) / 10.0 - 273.15;
+				double celsius = Convert.ToDouble(raw, CultureInfo.InvariantCulture) / 10.0 - 273.15;
 				if (celsius > 0 && celsius < 150 && (double.IsNaN(best) || celsius > best))
 					best = celsius;
 			}
@@ -192,15 +194,15 @@ public sealed class SensorHub : IDisposable
 			return 0;
 		}
 
-		var idleDelta = idleV - _prevIdle;
-		var kernelDelta = kernelV - _prevKernel;
-		var userDelta = userV - _prevUser;
+		ulong idleDelta = idleV - _prevIdle;
+		ulong kernelDelta = kernelV - _prevKernel;
+		ulong userDelta = userV - _prevUser;
 
 		_prevIdle = idleV;
 		_prevKernel = kernelV;
 		_prevUser = userV;
 
-		var total = kernelDelta + userDelta;
+		ulong total = kernelDelta + userDelta;
 		if (total == 0)
 			return 0;
 
@@ -214,8 +216,8 @@ public sealed class SensorHub : IDisposable
 		if (!GlobalMemoryStatusEx(ref mem))
 			return;
 
-		var totalGb = mem.TotalPhys / 1073741824.0;
-		var usedGb = (mem.TotalPhys - mem.AvailPhys) / 1073741824.0;
+		double totalGb = mem.TotalPhys / 1073741824.0;
+		double usedGb = (mem.TotalPhys - mem.AvailPhys) / 1073741824.0;
 		stats.RamTotalGb = totalGb;
 		stats.RamUsedGb = usedGb;
 		stats.RamUsedPercent = mem.MemoryLoad;
@@ -225,13 +227,13 @@ public sealed class SensorHub : IDisposable
 	{
 		try
 		{
-			var root = string.IsNullOrEmpty(DiskRoot) ? _systemDriveRoot : DiskRoot;
+			string root = string.IsNullOrEmpty(DiskRoot) ? _systemDriveRoot : DiskRoot;
 			var drive = new DriveInfo(root);
 			if (!drive.IsReady)
 				return;
 
-			var totalGb = drive.TotalSize / 1073741824.0;
-			var usedGb = (drive.TotalSize - drive.TotalFreeSpace) / 1073741824.0;
+			double totalGb = drive.TotalSize / 1073741824.0;
+			double usedGb = (drive.TotalSize - drive.TotalFreeSpace) / 1073741824.0;
 			stats.DiskName = drive.Name.TrimEnd('\\', '/');
 			stats.DiskTotalGb = totalGb;
 			stats.DiskUsedGb = usedGb;
@@ -245,10 +247,10 @@ public sealed class SensorHub : IDisposable
 	private void ReadNetwork(SystemStats stats)
 	{
 		DateTime now = DateTime.UtcNow;
-		var seconds = (now - _prevNetTime).TotalSeconds;
+		double seconds = (now - _prevNetTime).TotalSeconds;
 
 		double down = 0, up = 0;
-		var bestDelta = -1L;
+		long bestDelta = -1L;
 		long maxSpeed = 0;
 
 		foreach (NetworkInterface ni in GetInterfaces())
@@ -272,7 +274,7 @@ public sealed class SensorHub : IDisposable
 
 			if (_hasNetBaseline && seconds > 0 && _netPrev.TryGetValue(ni.Id, out (long Recv, long Sent) prev))
 			{
-				var delta = recv - prev.Recv + (sent - prev.Sent);
+				long delta = recv - prev.Recv + (sent - prev.Sent);
 				if (delta > bestDelta)
 				{
 					bestDelta = delta;
@@ -335,7 +337,7 @@ public sealed class SensorHub : IDisposable
 	{
 		try
 		{
-			using WindowsIdentity identity = WindowsIdentity.GetCurrent();
+			using var identity = WindowsIdentity.GetCurrent();
 			return new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
 		}
 		catch
@@ -349,7 +351,7 @@ public sealed class SensorHub : IDisposable
 		try
 		{
 			using RegistryKey? key = Registry.LocalMachine.OpenSubKey(path);
-			var value = key?.GetValue(name);
+			object? value = key?.GetValue(name);
 			return value is int i ? i : fallback;
 		}
 		catch

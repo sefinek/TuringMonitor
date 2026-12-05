@@ -1,51 +1,52 @@
-using System.Drawing;
-using System.Drawing.Text;
+using SkiaSharp;
+using TuringMonitor.Logging;
 
 namespace TuringMonitor.Theme;
 
 public sealed class FontCache : IDisposable
 {
-	private readonly PrivateFontCollection _collection = new();
-	private readonly Dictionary<string, FontFamily> _families = new();
-	private readonly Dictionary<(string, float), Font> _fonts = new();
+	private readonly Dictionary<(string Path, float Size), SKFont> _fonts = new();
+	private readonly Dictionary<string, SKTypeface> _typefaces = new();
 
 	public void Dispose()
 	{
-		foreach (Font font in _fonts.Values)
+		foreach (SKFont font in _fonts.Values)
 			font.Dispose();
 		_fonts.Clear();
-		_collection.Dispose();
+		foreach (SKTypeface typeface in _typefaces.Values)
+			typeface.Dispose();
+		_typefaces.Clear();
 	}
 
-	public Font Get(string fontPath, float sizePx)
+	public SKFont Get(string fontPath, float sizePx)
 	{
-		(string fontPath, float sizePx) key = (fontPath, sizePx);
-		if (_fonts.TryGetValue(key, out Font? font))
+		if (_fonts.TryGetValue((fontPath, sizePx), out SKFont? font))
 			return font;
 
-		FontFamily family = GetFamily(fontPath);
-		font = new Font(family, sizePx, FontStyle.Regular, GraphicsUnit.Pixel);
-		_fonts[key] = font;
+		font = new SKFont(GetTypeface(fontPath), sizePx)
+		{
+			Edging = SKFontEdging.Antialias,
+			Hinting = SKFontHinting.None,
+			LinearMetrics = true,
+			Subpixel = true
+		};
+		_fonts[(fontPath, sizePx)] = font;
 		return font;
 	}
 
-	private FontFamily GetFamily(string fontPath)
+	private SKTypeface GetTypeface(string fontPath)
 	{
-		if (_families.TryGetValue(fontPath, out FontFamily? family))
-			return family;
+		if (_typefaces.TryGetValue(fontPath, out SKTypeface? typeface))
+			return typeface;
 
-		try
+		typeface = SKTypeface.FromFile(fontPath);
+		if (typeface is null)
 		{
-			HashSet<string> before = _collection.Families.Select(f => f.Name).ToHashSet();
-			_collection.AddFontFile(fontPath);
-			family = _collection.Families.FirstOrDefault(f => !before.Contains(f.Name)) ?? _collection.Families[^1];
-		}
-		catch (Exception)
-		{
-			family = FontFamily.GenericMonospace;
+			AppLog.Warn($"Failed to load font '{fontPath}', using Consolas");
+			typeface = SKTypeface.FromFamilyName("Consolas");
 		}
 
-		_families[fontPath] = family;
-		return family;
+		_typefaces[fontPath] = typeface;
+		return typeface;
 	}
 }

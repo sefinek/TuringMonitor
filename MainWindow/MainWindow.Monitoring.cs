@@ -1,5 +1,7 @@
-using System.Windows;
-using System.Windows.Media;
+using Avalonia.Controls;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Threading;
 using TuringMonitor.Configuration;
 using TuringMonitor.Logging;
 
@@ -7,7 +9,12 @@ namespace TuringMonitor;
 
 public partial class MainWindow
 {
-	private void btnStart_Click(object sender, RoutedEventArgs e)
+	private void btnStart_Click(object? sender, RoutedEventArgs e)
+	{
+		StartOrUpdateMonitor();
+	}
+
+	private void StartOrUpdateMonitor()
 	{
 		MonitorSettings settings = BuildSettings();
 		_previewFrozen = false;
@@ -24,15 +31,14 @@ public partial class MainWindow
 		}
 		else
 		{
-			_logLines.Clear();
-			txtLog.Clear();
+			ClearLog();
 			_service.Start(settings);
 		}
 
 		UpdateControlState();
 	}
 
-	private void btnStop_Click(object sender, RoutedEventArgs e)
+	private void btnStop_Click(object? sender, RoutedEventArgs e)
 	{
 		AppLog.Info("Disconnecting...");
 		Task.Run(() => _service.Stop());
@@ -40,9 +46,9 @@ public partial class MainWindow
 
 	private void OnRunningChanged(bool running)
 	{
-		Dispatcher.BeginInvoke(() =>
+		Dispatcher.UIThread.Post(() =>
 		{
-			statusDot.Fill = running ? Brushes.LimeGreen : (Brush)FindResource("MutedBrush");
+			statusDot.Fill = running ? Brushes.LimeGreen : this.FindResource("MutedBrush") as IBrush;
 			lblConn.Text = running ? "Connected" : "Disconnected";
 
 			if (!running)

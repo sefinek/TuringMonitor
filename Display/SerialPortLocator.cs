@@ -15,7 +15,7 @@ public static class SerialPortLocator
 	{
 		foreach (SerialDevice device in EnumerateSerialDevices())
 		{
-			var id = device.PnpDeviceId.ToUpperInvariant();
+			string id = device.PnpDeviceId.ToUpperInvariant();
 			if (id.Contains(KnownSerialNumber) || (id.Contains("VID_" + KnownVid) && id.Contains("PID_" + KnownPid)))
 				return device.PortName;
 		}
@@ -30,7 +30,7 @@ public static class SerialPortLocator
 
 		foreach (ManagementBaseObject obj in searcher.Get())
 		{
-			var name = obj["Name"] as string;
+			string? name = obj["Name"] as string;
 			if (string.IsNullOrEmpty(name))
 				continue;
 
@@ -38,8 +38,8 @@ public static class SerialPortLocator
 			if (!m.Success)
 				continue;
 
-			var port = m.Groups[1].Value.ToUpperInvariant();
-			var pnpId = obj["PNPDeviceID"] as string ?? obj["DeviceID"] as string ?? string.Empty;
+			string port = m.Groups[1].Value.ToUpperInvariant();
+			string pnpId = obj["PNPDeviceID"] as string ?? obj["DeviceID"] as string ?? string.Empty;
 			yield return new SerialDevice(port, name, pnpId);
 		}
 	}

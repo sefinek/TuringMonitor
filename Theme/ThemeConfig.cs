@@ -1,6 +1,5 @@
-using System.Drawing;
 using System.Globalization;
-using System.IO;
+using SkiaSharp;
 using YamlDotNet.Serialization;
 
 namespace TuringMonitor.Theme;
@@ -24,7 +23,7 @@ public sealed class ThemeNode
 	{
 		get
 		{
-			if (Map is { } map && map.TryGetValue(key, out var child))
+			if (Map is { } map && map.TryGetValue(key, out object? child))
 				return new ThemeNode(child);
 			return Empty;
 		}
@@ -46,17 +45,17 @@ public sealed class ThemeNode
 
 	public int GetInt(string key, int fallback = 0)
 	{
-		var raw = this[key]._value?.ToString();
-		return int.TryParse(raw, NumberStyles.Any, CultureInfo.InvariantCulture, out var v) ? v : fallback;
+		string? raw = this[key]._value?.ToString();
+		return int.TryParse(raw, NumberStyles.Any, CultureInfo.InvariantCulture, out int v) ? v : fallback;
 	}
 
 	public bool GetBool(string key, bool fallback = false)
 	{
-		var raw = this[key]._value?.ToString();
-		return bool.TryParse(raw, out var v) ? v : fallback;
+		string? raw = this[key]._value?.ToString();
+		return bool.TryParse(raw, out bool v) ? v : fallback;
 	}
 
-	public Color GetColor(string key, Color fallback)
+	public SKColor GetColor(string key, SKColor fallback)
 	{
 		return ColorParser.Parse(this[key]._value, fallback);
 	}
@@ -83,22 +82,22 @@ public sealed class ThemeConfig
 
 	public static ThemeConfig Load(string themeName)
 	{
-		var dir = ResourceLocator.ThemeDir(themeName);
-		var yaml = File.ReadAllText(System.IO.Path.Combine(dir, "theme.yaml"));
+		string dir = ResourceLocator.ThemeDir(themeName);
+		string yaml = File.ReadAllText(System.IO.Path.Combine(dir, "theme.yaml"));
 		IDeserializer deserializer = new DeserializerBuilder().Build();
-		var root = deserializer.Deserialize<object>(yaml);
+		object root = deserializer.Deserialize<object>(yaml);
 		return new ThemeConfig(dir, themeName, new ThemeNode(root));
 	}
 
 	public static (int Width, int Height) QuickCanvasSize(string themeName)
 	{
-		var path = System.IO.Path.Combine(ResourceLocator.ThemeDir(themeName), "theme.yaml");
-		var size = string.Empty;
-		var orientation = "portrait";
+		string path = System.IO.Path.Combine(ResourceLocator.ThemeDir(themeName), "theme.yaml");
+		string size = string.Empty;
+		string orientation = "portrait";
 
-		foreach (var raw in File.ReadLines(path))
+		foreach (string raw in File.ReadLines(path))
 		{
-			var line = raw.Trim();
+			string line = raw.Trim();
 			if (line.StartsWith("DISPLAY_SIZE:", StringComparison.OrdinalIgnoreCase))
 				size = CleanValue(line[(line.IndexOf(':') + 1)..]);
 			else if (line.StartsWith("DISPLAY_ORIENTATION:", StringComparison.OrdinalIgnoreCase))
@@ -107,13 +106,13 @@ public sealed class ThemeConfig
 				break;
 		}
 
-		var (w, h) = ThemeEngine.SizeFromString(size);
+		(int w, int h) = ThemeEngine.SizeFromString(size);
 		return orientation.Equals("landscape", StringComparison.OrdinalIgnoreCase) ? (h, w) : (w, h);
 
 		static string CleanValue(string raw)
 		{
-			var value = raw.Trim();
-			var hash = value.IndexOf('#');
+			string value = raw.Trim();
+			int hash = value.IndexOf('#');
 			if (hash >= 0)
 				value = value[..hash].Trim();
 			if (value.Length >= 2 && (value[0] == '"' && value[^1] == '"' || value[0] == '\'' && value[^1] == '\''))

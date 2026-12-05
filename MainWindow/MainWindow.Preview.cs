@@ -1,30 +1,36 @@
-using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
-using System.Windows;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using Avalonia;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+using Avalonia.Threading;
+using SkiaSharp;
 using TuringMonitor.Theme;
-using Drawing = System.Drawing;
-using PixelFormat = System.Drawing.Imaging.PixelFormat;
 
 namespace TuringMonitor;
 
 public partial class MainWindow
 {
-	private volatile bool _previewActive = true;
+	private readonly object _previewLock = new();
+	private volatile bool _previewActive;
 	private WriteableBitmap? _previewBitmap;
-	private byte[]? _previewBuffer;
-	private bool _previewFrozen;
+	private bool _previewDrawQueued;
+	private volatile bool _previewFrozen;
+	private byte[] _previewPixels = [];
+	private PixelSize _previewSize;
+	private Bitmap? _themePreview;
 
 	private void ShowThemePreview()
 	{
-		var theme = SelectedThemeName();
-		var path = string.IsNullOrEmpty(theme) ? null : ResourceLocator.ThemePreview(theme);
+		string theme = SelectedThemeName();
+		string? path = string.IsNullOrEmpty(theme) ? null : ResourceLocator.ThemePreview(theme);
 
 		if (path is not null)
 		{
-			imgPreview.Source = LoadImageFile(path);
-			previewHint.Visibility = Visibility.Collapsed;
+			var image = new Bitmap(path);
+			imgPreview.Source = image;
+			_themePreview?.Dispose();
+			_themePreview = image;
+			previewHint.IsVisible = false;
 			_previewFrozen = _service.IsRunning;
 		}
 		else
@@ -32,59 +38,65 @@ public partial class MainWindow
 			if (!_service.IsRunning)
 			{
 				imgPreview.Source = null;
-				previewHint.Visibility = Visibility.Visible;
+				previewHint.IsVisible = true;
 			}
 
 			_previewFrozen = false;
 		}
 	}
 
-	private void OnFrameRendered(Drawing.Bitmap bitmap)
+	// Runs on the monitor thread, which reuses the frame afterwards, so the pixels are copied out before returning.
+	private void OnFrameRendered(SKBitmap frame)
 	{
 		if (!_previewActive || _previewFrozen)
 			return;
 
-		var width = bitmap.Width;
-		var height = bitmap.Height;
-		BitmapData data = bitmap.LockBits(new Drawing.Rectangle(0, 0, width, height),
-			ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
-		var stride = data.Stride;
-		var size = stride * height;
+		lock (_previewLock)
+		{
+			ReadOnlySpan<byte> pixels = frame.GetPixelSpan();
+			if (_previewPixels.Length != pixels.Length)
+				_previewPixels = new byte[pixels.Length];
+			pixels.CopyTo(_previewPixels);
+			_previewSize = new PixelSize(frame.Width, frame.Height);
 
-		var buffer = _previewBuffer?.Length == size ? _previewBuffer : new byte[size];
-		try
-		{
-			Marshal.Copy(data.Scan0, buffer, 0, size);
-		}
-		finally
-		{
-			bitmap.UnlockBits(data);
+			if (_previewDrawQueued)
+				return;
+			_previewDrawQueued = true;
 		}
 
-		_previewBuffer = buffer;
-		Dispatcher.BeginInvoke(() => DrawPreview(buffer, width, height, stride));
+		Dispatcher.UIThread.Post(DrawPreview);
 	}
 
-	private void DrawPreview(byte[] buffer, int width, int height, int stride)
+	private void DrawPreview()
 	{
-		if (_previewBitmap is null || _previewBitmap.PixelWidth != width || _previewBitmap.PixelHeight != height)
-			_previewBitmap = new WriteableBitmap(width, height, 96, 96, PixelFormats.Bgra32, null);
+		lock (_previewLock)
+		{
+			_previewDrawQueued = false;
+			if (_previewFrozen)
+				return;
 
-		if (!ReferenceEquals(imgPreview.Source, _previewBitmap))
-			imgPreview.Source = _previewBitmap;
+			if (_previewBitmap?.PixelSize != _previewSize)
+			{
+				imgPreview.Source = null;
+				_previewBitmap?.Dispose();
+				_previewBitmap = new WriteableBitmap(_previewSize, new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);
+			}
 
-		_previewBitmap.WritePixels(new Int32Rect(0, 0, width, height), buffer, stride, 0);
-		previewHint.Visibility = Visibility.Collapsed;
+			using ILockedFramebuffer target = _previewBitmap.Lock();
+			int rowBytes = _previewSize.Width * 4;
+			for (int y = 0; y < _previewSize.Height; y++)
+				Marshal.Copy(_previewPixels, y * rowBytes, target.Address + y * target.RowBytes, rowBytes);
+		}
+
+		imgPreview.Source = _previewBitmap;
+		imgPreview.InvalidateVisual();
+		previewHint.IsVisible = false;
 	}
 
-	private static BitmapImage LoadImageFile(string path)
+	private void DisposePreview()
 	{
-		var image = new BitmapImage();
-		image.BeginInit();
-		image.CacheOption = BitmapCacheOption.OnLoad;
-		image.UriSource = new Uri(path);
-		image.EndInit();
-		image.Freeze();
-		return image;
+		imgPreview.Source = null;
+		_previewBitmap?.Dispose();
+		_themePreview?.Dispose();
 	}
 }

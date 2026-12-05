@@ -1,6 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Drawing;
-using System.IO;
+using SkiaSharp;
 using TuringMonitor.Configuration;
 using TuringMonitor.Display;
 using TuringMonitor.Logging;
@@ -32,7 +31,7 @@ public sealed class MonitorService : IDisposable
 	}
 
 	public event Action<bool>? RunningChanged;
-	public event Action<Bitmap>? FrameRendered;
+	public event Action<SKBitmap>? FrameRendered;
 	public event Action<SystemStats>? StatsUpdated;
 
 	public void Start(MonitorSettings settings)
@@ -219,17 +218,17 @@ public sealed class MonitorService : IDisposable
 
 		screen.SetOrientation(settings.Orientation);
 
-		var w = screen.Width;
-		var h = screen.Height;
+		int w = screen.Width;
+		int h = screen.Height;
 		AppLog.Info($"Working resolution: {w}x{h} ({settings.Orientation}, native panel is {screen.DisplayWidth}x{screen.DisplayHeight})");
-		var linkLabel = settings.NetLinkMbps > 0 ? $"{settings.NetLinkMbps} Mb/s (manual)" : "auto-detect";
+		string linkLabel = settings.NetLinkMbps > 0 ? $"{settings.NetLinkMbps} Mb/s (manual)" : "auto-detect";
 		AppLog.Info($"Dashboard mode | orientation={settings.Orientation} | interval={settings.IntervalMs} ms | net units={settings.NetUnits} | link={linkLabel}");
 
-		var frameBytes = w * h * 2;
-		var bufferA = new byte[frameBytes];
-		var bufferB = new byte[frameBytes];
+		int frameBytes = w * h * 2;
+		byte[] bufferA = new byte[frameBytes];
+		byte[] bufferB = new byte[frameBytes];
 		byte[]? prev = null;
-		var useA = true;
+		bool useA = true;
 		long frameNo = 0;
 
 		while (!token.IsCancellationRequested)
@@ -243,10 +242,10 @@ public sealed class MonitorService : IDisposable
 			}
 
 			StatsUpdated?.Invoke(stats);
-			Bitmap frame = _renderer.Render(stats, w, h);
+			SKBitmap frame = _renderer.Render(stats, w, h);
 
-			var current = useA ? bufferA : bufferB;
-			ImageSerializer.WriteRgb565LittleEndian(frame, current);
+			byte[] current = useA ? bufferA : bufferB;
+			ImageSerializer.WriteRgb565LittleEndian(frame, SKRectI.Create(w, h), current);
 
 			FrameRendered?.Invoke(frame);
 			PushDirtyBands(screen, w, h, current, prev, token);
@@ -293,7 +292,7 @@ public sealed class MonitorService : IDisposable
 
 		screen.SetOrientation(ThemeEngine.GetOrientation(config));
 
-		var (w, h) = ThemeEngine.GetCanvasSize(config);
+		(int w, int h) = ThemeEngine.GetCanvasSize(config);
 
 		if (w != screen.Width || h != screen.Height)
 			AppLog.Warn($"Theme size {w}x{h} differs from screen {screen.Width}x{screen.Height} - it may be clipped, pick a theme that matches your display");
@@ -316,7 +315,7 @@ public sealed class MonitorService : IDisposable
 
 			StatsUpdated?.Invoke(stats);
 			engine.Update(stats);
-			FrameRendered?.Invoke(painter.Canvas);
+			FrameRendered?.Invoke(painter.Frame);
 
 #if DEBUG
 			if (frameNo == 1 || frameNo % 5 == 0)
@@ -330,22 +329,21 @@ public sealed class MonitorService : IDisposable
 
 	private static void PushDirtyBands(TuringScreenRevA screen, int w, int h, byte[] frame, byte[]? prev, CancellationToken token)
 	{
-		var rowBytes = w * 2;
-		var full = prev is null;
+		int rowBytes = w * 2;
+		bool full = prev is null;
 
-		for (var y = 0; y < h; y += BandHeight)
+		for (int y = 0; y < h; y += BandHeight)
 		{
 			if (token.IsCancellationRequested) return;
 
-			var bandH = Math.Min(BandHeight, h - y);
-			var start = y * rowBytes;
-			var len = bandH * rowBytes;
+			int bandH = Math.Min(BandHeight, h - y);
+			int start = y * rowBytes;
+			int len = bandH * rowBytes;
 
 			if (!full && frame.AsSpan(start, len).SequenceEqual(prev.AsSpan(start, len)))
 				continue;
 
 			screen.DisplayRegionRaw(0, y, w, bandH, frame, start, len);
 		}
-
 	}
 }

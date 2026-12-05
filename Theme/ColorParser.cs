@@ -1,11 +1,11 @@
-using System.Drawing;
 using System.Globalization;
+using SkiaSharp;
 
 namespace TuringMonitor.Theme;
 
 public static class ColorParser
 {
-	public static Color Parse(object? value, Color fallback)
+	public static SKColor Parse(object? value, SKColor fallback)
 	{
 		switch (value)
 		{
@@ -13,7 +13,7 @@ public static class ColorParser
 				return ParseString(text, fallback);
 			case IEnumerable<object> list:
 			{
-				var parts = list.Select(v => v?.ToString() ?? string.Empty).ToArray();
+				string[] parts = list.Select(v => v?.ToString() ?? string.Empty).ToArray();
 				return FromParts(parts, fallback);
 			}
 			default:
@@ -21,32 +21,32 @@ public static class ColorParser
 		}
 	}
 
-	private static Color ParseString(string text, Color fallback)
+	private static SKColor ParseString(string text, SKColor fallback)
 	{
 		text = text.Trim();
 		if (text.StartsWith('#'))
 		{
-			if (int.TryParse(text.AsSpan(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var hex))
-				return Color.FromArgb(unchecked((int)(0xFF000000 | (uint)hex)));
+			if (int.TryParse(text.AsSpan(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int hex))
+				return new SKColor(0xFF000000 | (uint)hex);
 			return fallback;
 		}
 
 		return FromParts(text.Split(','), fallback);
 	}
 
-	private static Color FromParts(string[] parts, Color fallback)
+	private static SKColor FromParts(string[] parts, SKColor fallback)
 	{
 		if (parts.Length >= 3
-		    && int.TryParse(parts[0].Trim(), out var r)
-		    && int.TryParse(parts[1].Trim(), out var g)
-		    && int.TryParse(parts[2].Trim(), out var b))
-			return Color.FromArgb(Clamp(r), Clamp(g), Clamp(b));
+		    && int.TryParse(parts[0].Trim(), out int r)
+		    && int.TryParse(parts[1].Trim(), out int g)
+		    && int.TryParse(parts[2].Trim(), out int b))
+			return new SKColor(Clamp(r), Clamp(g), Clamp(b));
 
 		return fallback;
 	}
 
-	private static int Clamp(int v)
+	private static byte Clamp(int v)
 	{
-		return Math.Clamp(v, 0, 255);
+		return (byte)Math.Clamp(v, 0, 255);
 	}
 }

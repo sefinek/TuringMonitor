@@ -65,7 +65,7 @@ public sealed class HardwareMonitor : IDisposable
 		{
 			stats.CpuClockMhz = ReadCpuClockMhz(_cpu);
 
-			var temp = CpuTemperature(_cpu);
+			double temp = CpuTemperature(_cpu);
 			CpuTemperatureAvailable = !double.IsNaN(temp);
 			stats.CpuTempAvailable = CpuTemperatureAvailable;
 			if (CpuTemperatureAvailable)
@@ -80,27 +80,28 @@ public sealed class HardwareMonitor : IDisposable
 		stats.GpuAvailable = true;
 		stats.GpuName = _gpu.Name;
 
-		var load = FindValue(_gpu, SensorType.Load, "GPU Core") ?? FindValue(_gpu, SensorType.Load, "D3D 3D");
+		double? load = FindValue(_gpu, SensorType.Load, "GPU Core") ?? FindValue(_gpu, SensorType.Load, "D3D 3D");
 		if (load is { } l)
 			stats.GpuLoadPercent = l;
 
-		var temperature = FindTemperature(_gpu, "GPU Core");
+		double? temperature = FindTemperature(_gpu, "GPU Core");
 		if (temperature is { } t)
 			stats.GpuTempC = t;
 
-		var usedMem = FindValue(_gpu, SensorType.SmallData, "GPU Memory Used");
-		var totalMem = FindValue(_gpu, SensorType.SmallData, "GPU Memory Total");
+		double? usedMem = FindValue(_gpu, SensorType.SmallData, "GPU Memory Used");
+		double? totalMem = FindValue(_gpu, SensorType.SmallData, "GPU Memory Total");
 		if (usedMem is { } u && totalMem is > 0)
 			stats.GpuMemUsedPercent = u / totalMem.Value * 100.0;
 	}
 
 	private double ReadCpuClockMhz(IHardware cpu)
 	{
-		var meanCoreClock = MeanClock(cpu);
+		double meanCoreClock = MeanClock(cpu);
 		if (!double.IsNaN(meanCoreClock))
 			return meanCoreClock;
 
 		if (_cpuPerfCounter is not null && _cpuBaseMhz > 0)
+		{
 			try
 			{
 				double performance = _cpuPerfCounter.NextValue();
@@ -109,13 +110,14 @@ public sealed class HardwareMonitor : IDisposable
 			catch
 			{
 			}
+		}
 
 		return _cpuBaseMhz;
 	}
 
 	private static double MeanClock(IHardware cpu)
 	{
-		var values = cpu.Sensors
+		double[] values = cpu.Sensors
 			.Where(s => s.SensorType == SensorType.Clock && s.Name.Contains("Core #") && !s.Name.Contains("Effective") && s.Value is not null)
 			.Select(s => (double)s.Value!.Value)
 			.ToArray();
@@ -142,7 +144,7 @@ public sealed class HardwareMonitor : IDisposable
 	// null when the underlying driver read fails - treat implausible values as unavailable too.
 	private static double? FindTemperature(IHardware hardware, string namePrefix)
 	{
-		var value = FindValue(hardware, SensorType.Temperature, namePrefix);
+		double? value = FindValue(hardware, SensorType.Temperature, namePrefix);
 		return value is > 0 and < 150 ? value : null;
 	}
 

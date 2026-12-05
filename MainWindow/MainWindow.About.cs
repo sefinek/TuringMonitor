@@ -1,8 +1,7 @@
 using System.Diagnostics;
 using System.Reflection;
-using System.Windows;
-using System.Windows.Input;
-using System.Windows.Media;
+using Avalonia.Controls;
+using Avalonia.Interactivity;
 using TuringMonitor.Logging;
 using TuringMonitor.Platform;
 
@@ -17,7 +16,8 @@ public partial class MainWindow
 
 	private void InitializeVersion()
 	{
-		lblVersion.Text = $"v{AppVersion}";
+		btnVersion.Content = $"v{AppVersion}";
+		lblAboutVersion.Text = $"Version {AppVersion}";
 	}
 
 	private async void CheckForUpdatesIfEnabled()
@@ -31,41 +31,38 @@ public partial class MainWindow
 			return;
 
 		_updateInfo = update;
-		lblVersion.Text = $"Nowa wersja jest dostępna! {update.CurrentVersion} → {update.LatestVersion}";
-		lblVersion.Foreground = (Brush)FindResource("AccentBrush");
-		lblVersion.ToolTip = "Open release page";
+		btnVersion.Content = $"Nowa wersja jest dostępna! {update.CurrentVersion} → {update.LatestVersion}";
+		btnVersion.Classes.Add("update");
+		ToolTip.SetTip(btnVersion, "Open release page");
 	}
 
-	private void lblVersion_Click(object sender, MouseButtonEventArgs e)
+	private void btnVersion_Click(object? sender, RoutedEventArgs e)
 	{
 		if (_updateInfo is { ReleaseUrl: var url })
-		{
-			try
-			{
-				Process.Start(new ProcessStartInfo { FileName = url, UseShellExecute = true });
-			}
-			catch (Exception ex)
-			{
-				AppLog.Error(ex, "Failed to open release page");
-			}
-
-			return;
-		}
-
-		MessageBox.Show(this,
-			$"Turing Monitor\nVersion {AppVersion}\n\n© 2026 Sefinek",
-			"About", MessageBoxButton.OK, MessageBoxImage.Information);
+			OpenWithShell(url, "Failed to open release page");
+		else
+			aboutOverlay.IsVisible = true;
 	}
 
-	private void lblGitHub_Click(object sender, MouseButtonEventArgs e)
+	private void btnAboutClose_Click(object? sender, RoutedEventArgs e)
+	{
+		aboutOverlay.IsVisible = false;
+	}
+
+	private void btnGitHub_Click(object? sender, RoutedEventArgs e)
+	{
+		OpenWithShell(RepoUrl, "Failed to open the GitHub repository");
+	}
+
+	private static void OpenWithShell(string target, string errorMessage)
 	{
 		try
 		{
-			Process.Start(new ProcessStartInfo { FileName = RepoUrl, UseShellExecute = true });
+			Process.Start(new ProcessStartInfo { FileName = target, UseShellExecute = true });
 		}
 		catch (Exception ex)
 		{
-			AppLog.Error(ex, "Failed to open the GitHub repository");
+			AppLog.Error(ex, errorMessage);
 		}
 	}
 }

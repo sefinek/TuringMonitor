@@ -1,6 +1,5 @@
-using System.Drawing;
 using System.Globalization;
-using System.IO;
+using SkiaSharp;
 using TuringMonitor.Display;
 using TuringMonitor.Sensors;
 
@@ -55,7 +54,7 @@ public sealed class ThemeEngine
 
 	public static (int Width, int Height) GetCanvasSize(ThemeConfig config)
 	{
-		var (baseW, baseH) = GetSize(config);
+		(int baseW, int baseH) = GetSize(config);
 		return GetOrientation(config) is Orientation.Landscape or Orientation.ReverseLandscape
 			? (baseH, baseW)
 			: (baseW, baseH);
@@ -65,7 +64,7 @@ public sealed class ThemeEngine
 	{
 		foreach ((_, ThemeNode node) in _config.StaticImages.Children())
 		{
-			var path = _config.ResolvePath(node.GetString("PATH"));
+			string path = _config.ResolvePath(node.GetString("PATH"));
 			if (File.Exists(path))
 				_painter.DisplayImage(path, node.GetInt("X"), node.GetInt("Y"), node.GetInt("WIDTH"), node.GetInt("HEIGHT"));
 		}
@@ -117,7 +116,7 @@ public sealed class ThemeEngine
 		DrawText(disk["FREE"]["TEXT"], F0(Math.Max(0, s.DiskTotalGb - s.DiskUsedGb)), " GB", true);
 
 		ThemeNode net = stats["NET"];
-		foreach (var ifaceName in NetInterfaces)
+		foreach (string ifaceName in NetInterfaces)
 		{
 			ThemeNode iface = net[ifaceName];
 			DrawText(iface["UPLOAD"]["TEXT"], NetRateFormatter.Format(s.NetUpKbps, NetUnits), string.Empty, true);
@@ -137,10 +136,10 @@ public sealed class ThemeEngine
 		if (requireShow && !node.GetBool("SHOW"))
 			return;
 
-		var text = node.GetBool("SHOW_UNIT") ? value + unit : value;
+		string text = node.GetBool("SHOW_UNIT") ? value + unit : value;
 
-		var fontName = node.GetString("FONT", "roboto-mono/RobotoMono-Regular.ttf");
-		var fontPath = Path.Combine(ResourceLocator.FontsDir, fontName);
+		string fontName = node.GetString("FONT", "roboto-mono/RobotoMono-Regular.ttf");
+		string fontPath = Path.Combine(ResourceLocator.FontsDir, fontName);
 
 		_painter.DisplayText(
 			text,
@@ -150,8 +149,8 @@ public sealed class ThemeEngine
 			node.GetInt("HEIGHT"),
 			fontPath,
 			node.GetInt("FONT_SIZE", 10),
-			node.GetColor("FONT_COLOR", Color.Black),
-			node.GetColor("BACKGROUND_COLOR", Color.White),
+			node.GetColor("FONT_COLOR", SKColors.Black),
+			node.GetColor("BACKGROUND_COLOR", SKColors.White),
 			BackgroundImage(node),
 			node.GetString("ALIGN", "left"),
 			node.GetString("ANCHOR", "lt"));
@@ -170,9 +169,9 @@ public sealed class ThemeEngine
 			node.GetInt("MIN_VALUE"),
 			node.GetInt("MAX_VALUE", 100),
 			value,
-			node.GetColor("BAR_COLOR", Color.Black),
+			node.GetColor("BAR_COLOR", SKColors.Black),
 			node.GetBool("BAR_OUTLINE"),
-			node.GetColor("BACKGROUND_COLOR", Color.White),
+			node.GetColor("BACKGROUND_COLOR", SKColors.White),
 			BackgroundImage(node));
 	}
 
@@ -181,15 +180,15 @@ public sealed class ThemeEngine
 		if (!node.Exists || !node.GetBool("SHOW"))
 			return;
 
-		var text = string.Empty;
+		string text = string.Empty;
 		if (node.GetBool("SHOW_TEXT"))
 		{
-			var number = ((int)Math.Round(value)).ToString(Culture).PadLeft(3);
+			string number = ((int)Math.Round(value)).ToString(Culture).PadLeft(3);
 			text = node.GetBool("SHOW_UNIT", true) ? number + unit : number;
 		}
 
-		var fontName = node.GetString("FONT", "roboto-mono/RobotoMono-Regular.ttf");
-		var fontPath = Path.Combine(ResourceLocator.FontsDir, fontName);
+		string fontName = node.GetString("FONT", "roboto-mono/RobotoMono-Regular.ttf");
+		string fontPath = Path.Combine(ResourceLocator.FontsDir, fontName);
 
 		_painter.DisplayRadialBar(
 			node.GetInt("X"),
@@ -202,20 +201,20 @@ public sealed class ThemeEngine
 			node.GetInt("ANGLE_START"),
 			node.GetInt("ANGLE_END", 360),
 			node.GetBool("CLOCKWISE"),
-			node.GetColor("BAR_COLOR", Color.Black),
-			node.GetColor("BAR_BACKGROUND_COLOR", Color.Black),
+			node.GetColor("BAR_COLOR", SKColors.Black),
+			node.GetColor("BAR_BACKGROUND_COLOR", SKColors.Black),
 			node.GetBool("DRAW_BAR_BACKGROUND"),
 			text,
 			fontPath,
 			node.GetInt("FONT_SIZE", 10),
-			node.GetColor("FONT_COLOR", Color.Black),
-			node.GetColor("BACKGROUND_COLOR", Color.Black),
+			node.GetColor("FONT_COLOR", SKColors.Black),
+			node.GetColor("BACKGROUND_COLOR", SKColors.Black),
 			BackgroundImage(node));
 	}
 
 	private string? BackgroundImage(ThemeNode node)
 	{
-		var name = node.GetString("BACKGROUND_IMAGE");
+		string name = node.GetString("BACKGROUND_IMAGE");
 		return string.IsNullOrEmpty(name) ? null : _config.ResolvePath(name);
 	}
 
