@@ -10,7 +10,14 @@ namespace TuringMonitor.Rendering;
 
 public sealed class DashboardRenderer : IDisposable
 {
+	public const int ClassicStyle = 1;
+	public const int LargeStyle = 2;
+
 	private const int HeaderHeight = 64;
+	private const int Gap = 8;
+	private const int ClassicNetCardHeight = 34;
+	private const int TileHeight = 88;
+	private const int SideBySideMinWidth = 400;
 
 	private static readonly Color Background = Color.FromArgb(16, 18, 24);
 	private static readonly Color CardColor = Color.FromArgb(26, 30, 40);
@@ -39,6 +46,9 @@ public sealed class DashboardRenderer : IDisposable
 	private readonly GraphicsPath _path = new();
 
 	private readonly Font _percentFont = new("Segoe UI", 28f, FontStyle.Bold, GraphicsUnit.Pixel);
+	private readonly Font _largeStyleValueFont = new("Segoe UI Semibold", 17f, FontStyle.Regular, GraphicsUnit.Pixel);
+	private readonly Font _tileDetailFont = new("Segoe UI Semibold", 16f, FontStyle.Bold, GraphicsUnit.Pixel);
+	private readonly Font _tileValueFont = new("Segoe UI", 40f, FontStyle.Bold, GraphicsUnit.Pixel);
 	private readonly SolidBrush _segmentBrush = new(Color.White);
 	private readonly Font _titleFont = new("Segoe UI", 30f, FontStyle.Bold, GraphicsUnit.Pixel);
 	private readonly Font _valueFont = new("Segoe UI", 15f, FontStyle.Regular, GraphicsUnit.Pixel);
@@ -47,13 +57,14 @@ public sealed class DashboardRenderer : IDisposable
 	private string _cpuLabel = "CPU";
 
 	private string _cpuName = "";
-	private MetricSignature? _cpuSig, _ramSig, _gpuSig, _diskSig, _netSig;
+	private MetricSignature? _cpuSig, _ramSig, _gpuSig, _diskSig, _netSig, _uploadSig;
 	private string _gpuLabel = "GPU";
 	private string _gpuName = "";
 	private Graphics? _graphics;
 
 	private (string Time, string Date)? _headerSig;
 	private int _height;
+	private int _style = LargeStyle;
 	private int _width;
 
 	public string TimeFormat { get; set; } = "HH:mm:ss";
@@ -62,6 +73,19 @@ public sealed class DashboardRenderer : IDisposable
 	public int NetLinkMbps { get; set; }
 	public string NetUnits { get; set; } = "bytes";
 
+	public int Style
+	{
+		get => _style;
+		set
+		{
+			if (_style == value)
+				return;
+			_style = value;
+			// Forces a clean canvas, because the other layout leaves its cards behind.
+			_width = 0;
+		}
+	}
+
 	public void Dispose()
 	{
 		_graphics?.Dispose();
@@ -69,6 +93,9 @@ public sealed class DashboardRenderer : IDisposable
 		_path.Dispose();
 		_labelFormat.Dispose();
 		_percentFont.Dispose();
+		_largeStyleValueFont.Dispose();
+		_tileDetailFont.Dispose();
+		_tileValueFont.Dispose();
 		_titleFont.Dispose();
 		_dateFont.Dispose();
 		_labelFont.Dispose();
@@ -85,11 +112,13 @@ public sealed class DashboardRenderer : IDisposable
 
 		DrawHeader(g, width, s.Timestamp);
 
-		const int gap = 8;
-		const int netCardH = 34;
+		bool classic = Style == ClassicStyle;
+		bool sideBySide = width >= SideBySideMinWidth;
 		int cardW = width - 32;
 
-		int barCardH = Math.Max(34, (height - HeaderHeight - gap - netCardH - 4 * gap) / 4);
+		int barCards = classic ? 4 : 3;
+		int bottomH = classic ? ClassicNetCardHeight : sideBySide ? TileHeight : 2 * TileHeight + Gap;
+		int barCardH = Math.Max(34, (height - HeaderHeight - bottomH - (barCards + 1) * Gap) / barCards);
 
 		int y = HeaderHeight;
 		CultureInfo culture = ResolveCulture();
@@ -97,11 +126,11 @@ public sealed class DashboardRenderer : IDisposable
 		if (s.CpuTempAvailable)
 			cpu.Add(($"{s.CpuTempC:0}°C", TempColor(s.CpuTempC)));
 		DrawMetric(ref _cpuSig, g, 16, y, cardW, barCardH, CpuLabel(s.CpuName), cpu, s.CpuLoadPercent, CpuColor);
-		y += barCardH + gap;
+		y += barCardH + Gap;
 
 		DrawMetric(ref _ramSig, g, 16, y, cardW, barCardH, "RAM",
 			new[] { (string.Create(culture, $"{s.RamUsedGb:0.0}/{s.RamTotalGb:0.0} GB"), TextColor) }, s.RamUsedPercent, RamColor);
-		y += barCardH + gap;
+		y += barCardH + Gap;
 
 		if (s.GpuAvailable)
 		{
@@ -113,19 +142,38 @@ public sealed class DashboardRenderer : IDisposable
 			DrawMetric(ref _gpuSig, g, 16, y, cardW, barCardH, "GPU", new[] { ("not detected", TextColor) }, 0, GpuColor, false);
 		}
 
-		y += barCardH + gap;
+		y += barCardH + Gap;
 
 		string diskLabel = string.IsNullOrEmpty(s.DiskName) ? "DISK" : $"DISK {s.DiskName}";
-		DrawMetric(ref _diskSig, g, 16, y, cardW, barCardH, diskLabel,
-			new[] { ($"{s.DiskUsedGb:0}/{s.DiskTotalGb:0} GB", TextColor) }, s.DiskUsedPercent, DiskColor);
-		y += barCardH + gap;
-
+		string diskUsage = $"{s.DiskUsedGb:0}/{s.DiskTotalGb:0} GB";
 		double linkKBps = (NetLinkMbps > 0 ? NetLinkMbps : s.NetLinkMbps) * 125.0;
-		DrawMetric(ref _netSig, g, 16, y, cardW, netCardH, "NETWORK", new[]
+		(string Text, Color Color) down = (NetRateFormatter.Format(s.NetDownKbps, NetUnits, culture), RateColor(s.NetDownKbps, linkKBps));
+		(string Text, Color Color) up = (NetRateFormatter.Format(s.NetUpKbps, NetUnits, culture), RateColor(s.NetUpKbps, linkKBps));
+
+		if (classic)
 		{
-			($"↓ {NetRateFormatter.Format(s.NetDownKbps, NetUnits, culture)}", RateColor(s.NetDownKbps, linkKBps)),
-			($"↑ {NetRateFormatter.Format(s.NetUpKbps, NetUnits, culture)}", RateColor(s.NetUpKbps, linkKBps))
-		}, 0, NetColor, false);
+			DrawMetric(ref _diskSig, g, 16, y, cardW, barCardH, diskLabel,
+				new[] { (diskUsage, TextColor) }, s.DiskUsedPercent, DiskColor);
+			y += barCardH + Gap;
+
+			DrawMetric(ref _netSig, g, 16, y, cardW, ClassicNetCardHeight, "NETWORK",
+				new[] { ($"↓ {down.Text}", down.Color), ($"↑ {up.Text}", up.Color) }, 0, NetColor, false);
+		}
+		else
+		{
+			// Wide screens fit all three tiles in one row; narrow ones put the disk above the network pair.
+			int diskW = sideBySide ? (cardW - 2 * Gap) / 3 : cardW;
+			int netX = sideBySide ? 16 + diskW + Gap : 16;
+			int netY = sideBySide ? y : y + TileHeight + Gap;
+			int netW = 16 + cardW - netX;
+			int downW = (netW - Gap) / 2;
+
+			// Disk usage barely changes, so it gets a large number instead of a progress bar.
+			DrawTile(ref _diskSig, g, new Rectangle(16, y, diskW, TileHeight), diskLabel, DiskColor,
+				($"{s.DiskUsedPercent:0}%", LoadColor(s.DiskUsedPercent)), diskUsage);
+			DrawRateTile(ref _netSig, g, new Rectangle(netX, netY, downW, TileHeight), "↓ DOWN", down);
+			DrawRateTile(ref _uploadSig, g, new Rectangle(netX + downW + Gap, netY, netW - downW - Gap, TileHeight), "↑ UP", up);
+		}
 
 		return _bitmap!;
 	}
@@ -148,7 +196,7 @@ public sealed class DashboardRenderer : IDisposable
 		_height = height;
 
 		_headerSig = null;
-		_cpuSig = _ramSig = _gpuSig = _diskSig = _netSig = null;
+		_cpuSig = _ramSig = _gpuSig = _diskSig = _netSig = _uploadSig = null;
 
 		return _graphics;
 	}
@@ -187,10 +235,14 @@ public sealed class DashboardRenderer : IDisposable
 
 		FillRoundedRect(g, new Rectangle(x, y, w, h), 8, CardColor);
 
+		// Narrow cards keep the small values, otherwise the hardware names get cut off.
+		bool largeValues = Style != ClassicStyle && _width >= SideBySideMinWidth;
+		Font valueFont = largeValues ? _largeStyleValueFont : _valueFont;
+
 		if (!drawBar)
 		{
 			DrawString(g, label, _labelFont, accent, x + pad, y + (h - _labelFont.GetHeight()) / 2f);
-			DrawSegmentsRight(g, value, _valueFont, x + w - pad, y + (h - _valueFont.GetHeight()) / 2f);
+			DrawSegmentsRight(g, value, valueFont, x + w - pad, y + (h - valueFont.GetHeight()) / 2f);
 			return;
 		}
 
@@ -199,7 +251,7 @@ public sealed class DashboardRenderer : IDisposable
 		g.DrawString(percentText, _percentFont, _segmentBrush,
 			x + w - pad - percentW, y + (h - _percentFont.GetHeight()) / 2f - 2, StringFormat.GenericTypographic);
 
-		float valuesLeft = DrawSegmentsRight(g, value, _valueFont, infoRight, y + 4);
+		float valuesLeft = DrawSegmentsRight(g, value, valueFont, infoRight, y + (largeValues ? 2 : 4));
 		g.DrawString(label, _labelFont, Brush(accent), new RectangleF(x + pad, y + 2, valuesLeft - x - pad - 4, _labelFont.GetHeight(g) + 1), _labelFormat);
 
 		int barY = y + h - 15;
@@ -210,6 +262,32 @@ public sealed class DashboardRenderer : IDisposable
 
 		if (fillPx > 0)
 			FillRoundedRect(g, new Rectangle(barX, barY, Math.Max(fillPx, barH), barH), 5, accent);
+	}
+
+	private void DrawRateTile(ref MetricSignature? cache, Graphics g, Rectangle card, string label, (string Text, Color Color) rate)
+	{
+		int space = rate.Text.LastIndexOf(' ');
+		DrawTile(ref cache, g, card, label, NetColor, (rate.Text[..space], rate.Color), rate.Text[(space + 1)..]);
+	}
+
+	private void DrawTile(ref MetricSignature? cache, Graphics g, Rectangle card, string label, Color accent,
+		(string Text, Color Color) value, string detail)
+	{
+		var sig = new MetricSignature(label, detail, value.Text, value.Color.ToArgb(), 0);
+		if (cache == sig)
+			return;
+		cache = sig;
+
+		FillRoundedRect(g, card, 8, CardColor);
+		DrawStringCentered(g, label, _labelFont, accent, card, card.Y + 5);
+		DrawStringCentered(g, value.Text, _tileValueFont, value.Color, card, card.Y + 20);
+		DrawStringCentered(g, detail, _tileDetailFont, TextColor, card, card.Y + 64);
+	}
+
+	private void DrawStringCentered(Graphics g, string text, Font font, Color color, Rectangle card, float y)
+	{
+		float x = card.X + (card.Width - MeasureWidth(g, text, font)) / 2f;
+		g.DrawString(text, font, Brush(color), x, y, StringFormat.GenericTypographic);
 	}
 
 	private static string BuildValuesKey(IReadOnlyList<(string Text, Color Color)> value)
@@ -229,11 +307,16 @@ public sealed class DashboardRenderer : IDisposable
 
 	private CultureInfo ResolveCulture()
 	{
-		if (string.IsNullOrWhiteSpace(Culture))
+		return ResolveCulture(Culture);
+	}
+
+	public static CultureInfo ResolveCulture(string name)
+	{
+		if (string.IsNullOrWhiteSpace(name))
 			return CultureInfo.CurrentCulture;
 		try
 		{
-			return CultureInfo.GetCultureInfo(Culture);
+			return CultureInfo.GetCultureInfo(name);
 		}
 		catch (CultureNotFoundException)
 		{

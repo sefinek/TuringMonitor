@@ -262,7 +262,7 @@
 		<Setter Property="Foreground" Value="{StaticResource TextBrush}" />
 		<Setter Property="CaretBrush" Value="{StaticResource TextBrush}" />
 		<Setter Property="Height" Value="34" />
-		<Setter Property="Padding" Value="10,0" />
+		<Setter Property="Padding" Value="12,0" />
 		<Setter Property="VerticalContentAlignment" Value="Center" />
 		<Setter Property="FontSize" Value="13" />
 		<Setter Property="SnapsToDevicePixels" Value="True" />
@@ -271,7 +271,7 @@
 				<ControlTemplate TargetType="TextBox">
 					<Border x:Name="bd" CornerRadius="10" Background="{TemplateBinding Background}"
 					        BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
-						<ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" />
+						<ScrollViewer x:Name="PART_ContentHost" />
 					</Border>
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsMouseOver" Value="True">
@@ -462,6 +462,55 @@
 							<Setter TargetName="PART_Track" Property="IsDirectionReversed" Value="False" />
 						</Trigger>
 					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
+	<Style x:Key="SettingsTab" TargetType="TabItem">
+		<Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+		<Setter Property="FontSize" Value="13" />
+		<Setter Property="FontWeight" Value="SemiBold" />
+		<Setter Property="Cursor" Value="Hand" />
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="TabItem">
+					<Border x:Name="bd" Background="Transparent" CornerRadius="10" Padding="14,10" Margin="0,0,0,4">
+						<ContentPresenter ContentSource="Header" />
+					</Border>
+					<ControlTemplate.Triggers>
+						<Trigger Property="IsMouseOver" Value="True">
+							<Setter TargetName="bd" Property="Background" Value="{StaticResource SurfaceAltBrush}" />
+							<Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+						</Trigger>
+						<Trigger Property="IsSelected" Value="True">
+							<Setter TargetName="bd" Property="Background" Value="{StaticResource SurfaceHoverBrush}" />
+							<Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
+	<!-- Tabs on the left; a page taller than the dialog scrolls instead of being cut off. -->
+	<Style x:Key="SettingsTabs" TargetType="TabControl">
+		<Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="TabControl">
+					<Grid>
+						<Grid.ColumnDefinitions>
+							<ColumnDefinition Width="150" />
+							<ColumnDefinition Width="24" />
+							<ColumnDefinition Width="*" />
+						</Grid.ColumnDefinitions>
+						<StackPanel Grid.Column="0" IsItemsHost="True" />
+						<ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" Focusable="False">
+							<ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent"
+							                  Margin="0,0,6,0" />
+						</ScrollViewer>
+					</Grid>
 				</ControlTemplate>
 			</Setter.Value>
 		</Setter>

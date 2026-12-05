@@ -3,10 +3,12 @@ using System.IO;
 using System.Net.NetworkInformation;
 using System.Windows;
 using System.Windows.Controls;
+using Microsoft.Win32;
 using TuringMonitor.Configuration;
 using TuringMonitor.Display;
 using TuringMonitor.Logging;
 using TuringMonitor.Platform;
+using TuringMonitor.Rendering;
 using TuringMonitor.Theme;
 using Orientation = TuringMonitor.Display.Orientation;
 
@@ -14,8 +16,6 @@ namespace TuringMonitor;
 
 public partial class MainWindow
 {
-	private const string BuiltInDashboardLabel = "Built-in dashboard";
-
 	private bool _pendingUpdate;
 
 	private void InitializeOptionLists()
@@ -93,9 +93,20 @@ public partial class MainWindow
 
 		cmbDisk.ItemsSource = disks;
 
-		var themes = new List<ThemeItem> { new(BuiltInDashboardLabel, true, true) };
+		cmbPhotoAnimation.ItemsSource = new[]
+		{
+			new AnimationOption("Dots", "dots"),
+			new AnimationOption("Paw prints", "paws"),
+			new AnimationOption("None", "none")
+		};
+
+		var themes = new List<ThemeItem>
+		{
+			new("Built-in dashboard 1", true, DashboardRenderer.ClassicStyle),
+			new("Built-in dashboard 2", true, DashboardRenderer.LargeStyle)
+		};
 		foreach (string name in ResourceLocator.ListThemes())
-			themes.Add(new ThemeItem(name, IsThemeCompatible(name), false));
+			themes.Add(new ThemeItem(name, IsThemeCompatible(name)));
 		cmbTheme.ItemsSource = themes;
 	}
 
@@ -121,6 +132,15 @@ public partial class MainWindow
 		{
 			AppLog.Error(ex, "Failed to open data folder");
 		}
+	}
+
+	private void btnPhotoFolder_Click(object sender, RoutedEventArgs e)
+	{
+		var dialog = new OpenFolderDialog { Title = "Choose a folder with photos" };
+		if (Directory.Exists(txtPhotoFolder.Text))
+			dialog.InitialDirectory = txtPhotoFolder.Text;
+		if (dialog.ShowDialog(this) == true)
+			txtPhotoFolder.Text = dialog.FolderName;
 	}
 
 	private void btnRefresh_Click(object sender, RoutedEventArgs e)
@@ -152,6 +172,11 @@ public partial class MainWindow
 		_settings.ExitWhenAway = chkExitWhenAway.IsChecked == true;
 		_settings.AutoReconnect = chkAutoReconnect.IsChecked == true;
 		_settings.CheckForUpdates = chkCheckForUpdates.IsChecked == true;
+		_settings.PhotoFolder = txtPhotoFolder.Text.Trim();
+		_settings.PhotoAnimation = (cmbPhotoAnimation.SelectedItem as AnimationOption)?.Value ?? "dots";
+		_settings.PhotosOnLock = chkPhotosOnLock.IsChecked == true;
+		_settings.PhotosOnStop = chkPhotosOnStop.IsChecked == true;
+		_settings.CatCaptions = chkCatCaptions.IsChecked == true;
 
 		SettingsStore.Save(_settings);
 		AppLog.Info("Settings saved");
@@ -238,6 +263,11 @@ public partial class MainWindow
 		chkExitWhenAway.IsChecked = _settings.ExitWhenAway;
 		chkAutoReconnect.IsChecked = _settings.AutoReconnect;
 		chkCheckForUpdates.IsChecked = _settings.CheckForUpdates;
+		txtPhotoFolder.Text = _settings.PhotoFolder;
+		SelectOrDefault<AnimationOption>(cmbPhotoAnimation, a => a.Value == _settings.PhotoAnimation);
+		chkPhotosOnLock.IsChecked = _settings.PhotosOnLock;
+		chkPhotosOnStop.IsChecked = _settings.PhotosOnStop;
+		chkCatCaptions.IsChecked = _settings.CatCaptions;
 
 		txtTimeFormat.Text = _settings.TimeFormat;
 		txtDateFormat.Text = _settings.DateFormat;
@@ -252,9 +282,11 @@ public partial class MainWindow
 		SelectOrDefault<DiskOption>(cmbDisk, d => d.Root == _settings.DiskDrive);
 		_settings.DiskDrive = (cmbDisk.SelectedItem as DiskOption)?.Root ?? "";
 
-		SelectOrDefault<ThemeItem>(cmbTheme, t => string.IsNullOrEmpty(_settings.ThemeName)
-			? t.IsDashboard
-			: !t.IsDashboard && t.Name == _settings.ThemeName);
+		// A missing theme falls back to the dashboard chosen last.
+		ThemeItem[] items = cmbTheme.Items.OfType<ThemeItem>().ToArray();
+		cmbTheme.SelectedItem = items.FirstOrDefault(t => !t.IsDashboard && t.Name == _settings.ThemeName)
+		                        ?? items.FirstOrDefault(t => t.DashboardStyle == _settings.DashboardStyle)
+		                        ?? items.First(t => t.DashboardStyle == DashboardRenderer.LargeStyle);
 
 		if (_settings.StartMinimized)
 			WindowState = WindowState.Minimized;
@@ -290,12 +322,18 @@ public partial class MainWindow
 		MonitorSettings settings = _settings.Clone();
 		settings.ComPort = cmbPort.SelectedItem as string ?? "AUTO";
 		settings.ThemeName = SelectedThemeName();
+		settings.DashboardStyle = SelectedDashboardStyle();
 		return settings;
 	}
 
 	private string SelectedThemeName()
 	{
 		return cmbTheme.SelectedItem is ThemeItem { IsDashboard: false } item ? item.Name : string.Empty;
+	}
+
+	private int SelectedDashboardStyle()
+	{
+		return cmbTheme.SelectedItem is ThemeItem { IsDashboard: true } item ? item.DashboardStyle : _settings.DashboardStyle;
 	}
 
 	private static bool IsThemeCompatible(string name)
@@ -325,9 +363,10 @@ public partial class MainWindow
 		if (!IsLoaded)
 			return;
 		_settings.ThemeName = SelectedThemeName();
+		_settings.DashboardStyle = SelectedDashboardStyle();
 		SettingsStore.Save(_settings);
 		AppLog.Info(string.IsNullOrEmpty(_settings.ThemeName)
-			? "Theme: built-in dashboard (press Start/Update to apply)"
+			? $"Theme: built-in dashboard {_settings.DashboardStyle} (press Start/Update to apply)"
 			: $"Theme: {_settings.ThemeName} (press Start/Update to apply)");
 
 		ShowThemePreview();

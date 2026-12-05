@@ -1,4 +1,5 @@
 using TuringMonitor.Display;
+using TuringMonitor.Rendering;
 
 namespace TuringMonitor.Configuration;
 
@@ -14,6 +15,7 @@ public sealed class MonitorSettings
 	public bool AutostartAsAdmin { get; set; }
 	public bool StartMonitoringOnLaunch { get; set; }
 	public string ThemeName { get; set; } = "";
+	public int DashboardStyle { get; set; } = DashboardRenderer.LargeStyle;
 	public string TimeFormat { get; set; } = "HH:mm:ss";
 	public string DateFormat { get; set; } = "ddd, dd MMM";
 	public string DateCulture { get; set; } = "";
@@ -25,6 +27,11 @@ public sealed class MonitorSettings
 	public bool ExitWhenAway { get; set; }
 	public bool AutoReconnect { get; set; } = true;
 	public bool CheckForUpdates { get; set; } = true;
+	public string PhotoFolder { get; set; } = "";
+	public string PhotoAnimation { get; set; } = "dots";
+	public bool PhotosOnLock { get; set; } = true;
+	public bool PhotosOnStop { get; set; } = true;
+	public bool CatCaptions { get; set; }
 
 	// All properties are values or strings, so a shallow copy is a full copy.
 	public MonitorSettings Clone()

@@ -17,9 +17,10 @@ Pick `win-x64` for regular PCs or `win-arm64` for Windows on ARM (untested).
 Choose the `standalone` version if you do not have .NET 11 installed (it offers broader compatibility). In most cases, the standard version is recommended.
 
 ## Features
-- **Dashboard** - built-in, ready-to-use layout with CPU, RAM, GPU, disk and network, no theme selection required.
+- **Dashboard** - two built-in, ready-to-use layouts with CPU, RAM, GPU, disk and network, no theme selection required. Layout 2 (default) shows disk, download and upload as large tiles, layout 1 is the compact one with a disk progress bar.
 - **Themes** - support for `theme.yaml` files compatible with turing-smart-screen-python (static images/text, progress bars, radial indicators, dynamic text).
 - **Hardware sensors** - CPU (load, clock, temperature), GPU (NVIDIA / AMD / Intel via [LibreHardwareMonitorLib](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor)), RAM, disk, network.
+- **Photo screens** - point the app at a photo folder to get a slideshow with a clock and a small animation while Windows is locked, and a dimmed "Offline" photo after Stop or shutdown. Optional `captions.txt` and `captions-offline.txt` in that folder add speech bubbles, one text per line. There is also an opt-in set of built-in cat captions in Polish and English.
 - **Live preview** in the application window + a "Live readings" panel with raw readings.
 - **System tray** - minimize to tray, autostart with Windows, automatic reconnect after the screen is disconnected.
 - **"Away mode"** - optionally closes the application automatically when no screen is connected or there's no active wired Ethernet connection.

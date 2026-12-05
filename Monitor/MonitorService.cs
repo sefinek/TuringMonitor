@@ -1,6 +1,8 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
+using System.Globalization;
 using System.IO;
+using Microsoft.Win32;
 using TuringMonitor.Configuration;
 using TuringMonitor.Display;
 using TuringMonitor.Logging;
@@ -13,6 +15,9 @@ namespace TuringMonitor.Monitor;
 public sealed class MonitorService : IDisposable
 {
 	private const int BandHeight = 16;
+	private const int PhotoStepMs = 1000;
+	private const int PhotoSeconds = 60;
+	private const int OfflineBrightness = 20;
 	private const int ReconnectDelayMs = 5000;
 	private readonly object _gate = new();
 
@@ -22,14 +27,22 @@ public sealed class MonitorService : IDisposable
 	private int _brightnessSending;
 	private CancellationTokenSource? _cts;
 	private Task? _loop;
+	private volatile bool _farewell;
+	private volatile bool _locked;
 
 	private TuringScreenRevA? _screen;
+
+	public MonitorService()
+	{
+		SystemEvents.SessionSwitch += OnSessionSwitch;
+	}
 
 	public bool IsRunning { get; private set; }
 
 	public void Dispose()
 	{
 		Stop();
+		SystemEvents.SessionSwitch -= OnSessionSwitch;
 		_cts?.Dispose();
 		_renderer.Dispose();
 	}
@@ -56,7 +69,8 @@ public sealed class MonitorService : IDisposable
 		AppLog.Info($"Starting monitor (port={settings.ComPort}, orientation={settings.Orientation}, brightness={settings.Brightness}%)");
 	}
 
-	public void Stop()
+	// The farewell leaves a photo on the display; a restart skips it.
+	public void Stop(bool farewell = true)
 	{
 		CancellationTokenSource? cts;
 		Task? loop;
@@ -66,6 +80,7 @@ public sealed class MonitorService : IDisposable
 				return;
 			cts = _cts;
 			loop = _loop;
+			_farewell = farewell;
 		}
 
 		cts?.Cancel();
@@ -145,8 +160,22 @@ public sealed class MonitorService : IDisposable
 		}
 	}
 
+	private void OnSessionSwitch(object sender, SessionSwitchEventArgs e)
+	{
+		if (e.Reason == SessionSwitchReason.SessionLock)
+			_locked = true;
+		else if (e.Reason == SessionSwitchReason.SessionUnlock)
+			_locked = false;
+	}
+
+	private bool PhotosDue(MonitorSettings settings, PhotoGallery photos)
+	{
+		return _locked && settings.PhotosOnLock && photos.HasPhotos;
+	}
+
 	private void RunSession(MonitorSettings settings, CancellationToken token)
 	{
+		var photos = new PhotoGallery(settings.PhotoFolder);
 		TuringScreenRevA? screen = null;
 		SensorHub? sensors = null;
 		try
@@ -181,10 +210,16 @@ public sealed class MonitorService : IDisposable
 
 			RunningChanged?.Invoke(true);
 
-			if (string.IsNullOrEmpty(settings.ThemeName))
-				RunDashboardMode(screen, sensors, settings, token);
-			else
-				RunThemeMode(screen, sensors, settings, token);
+			while (!token.IsCancellationRequested)
+			{
+				if (string.IsNullOrEmpty(settings.ThemeName))
+					RunDashboardMode(screen, sensors, photos, settings, token);
+				else
+					RunThemeMode(screen, sensors, photos, settings, token);
+
+				if (!token.IsCancellationRequested)
+					RunPhotoMode(screen, photos, settings, token);
+			}
 		}
 		catch (OperationCanceledException)
 		{
@@ -207,7 +242,9 @@ public sealed class MonitorService : IDisposable
 
 			try
 			{
-				screen?.ScreenOff();
+				bool farewell = token.IsCancellationRequested && _farewell && settings.PhotosOnStop;
+				if (screen is not null && !(farewell && TryShowFarewell(screen, photos, settings)))
+					screen.ScreenOff();
 			}
 			catch (Exception ex)
 			{
@@ -240,8 +277,9 @@ public sealed class MonitorService : IDisposable
 		}
 	}
 
-	private void RunDashboardMode(TuringScreenRevA screen, SensorHub sensors, MonitorSettings settings, CancellationToken token)
+	private void RunDashboardMode(TuringScreenRevA screen, SensorHub sensors, PhotoGallery photos, MonitorSettings settings, CancellationToken token)
 	{
+		_renderer.Style = settings.DashboardStyle;
 		_renderer.TimeFormat = settings.TimeFormat;
 		_renderer.DateFormat = settings.DateFormat;
 		_renderer.Culture = settings.DateCulture;
@@ -254,7 +292,7 @@ public sealed class MonitorService : IDisposable
 		int h = screen.Height;
 		AppLog.Info($"Working resolution: {w}x{h} ({settings.Orientation}, native panel is {screen.DisplayWidth}x{screen.DisplayHeight})");
 		string linkLabel = settings.NetLinkMbps > 0 ? $"{settings.NetLinkMbps} Mb/s (manual)" : "auto-detect";
-		AppLog.Info($"Dashboard mode | orientation={settings.Orientation} | interval={settings.IntervalMs} ms | net units={settings.NetUnits} | link={linkLabel}");
+		AppLog.Info($"Dashboard {settings.DashboardStyle} mode | orientation={settings.Orientation} | interval={settings.IntervalMs} ms | net units={settings.NetUnits} | link={linkLabel}");
 
 		int frameBytes = w * h * 2;
 		byte[] bufferA = new byte[frameBytes];
@@ -263,7 +301,7 @@ public sealed class MonitorService : IDisposable
 		bool useA = true;
 		long frameNo = 0;
 
-		while (!token.IsCancellationRequested)
+		while (!token.IsCancellationRequested && !PhotosDue(settings, photos))
 		{
 			frameNo++;
 			if (!TryReadStats(sensors, out SystemStats? stats))
@@ -306,7 +344,7 @@ public sealed class MonitorService : IDisposable
 	}
 #endif
 
-	private void RunThemeMode(TuringScreenRevA screen, SensorHub sensors, MonitorSettings settings, CancellationToken token)
+	private void RunThemeMode(TuringScreenRevA screen, SensorHub sensors, PhotoGallery photos, MonitorSettings settings, CancellationToken token)
 	{
 		AppLog.Info($"Loading theme '{settings.ThemeName}'...");
 
@@ -318,7 +356,7 @@ public sealed class MonitorService : IDisposable
 		catch (Exception ex)
 		{
 			AppLog.Error(ex, $"Failed to load theme '{settings.ThemeName}', falling back to dashboard");
-			RunDashboardMode(screen, sensors, settings, token);
+			RunDashboardMode(screen, sensors, photos, settings, token);
 			return;
 		}
 
@@ -335,7 +373,7 @@ public sealed class MonitorService : IDisposable
 		AppLog.Info($"Theme '{settings.ThemeName}' loaded successfully");
 
 		long frameNo = 0;
-		while (!token.IsCancellationRequested)
+		while (!token.IsCancellationRequested && !PhotosDue(settings, photos))
 		{
 			frameNo++;
 			if (!TryReadStats(sensors, out SystemStats? stats))
@@ -356,6 +394,140 @@ public sealed class MonitorService : IDisposable
 
 			if (token.WaitHandle.WaitOne(settings.IntervalMs))
 				break;
+		}
+	}
+
+	private void RunPhotoMode(TuringScreenRevA screen, PhotoGallery photos, MonitorSettings settings, CancellationToken token)
+	{
+		AppLog.Info("Windows is locked - showing photos");
+
+		int w = screen.Width;
+		int h = screen.Height;
+		using PhotoSceneRenderer renderer = CreatePhotoRenderer(w, h, photos, settings);
+		byte[] bufferA = new byte[w * h * 2];
+		byte[] bufferB = new byte[w * h * 2];
+		byte[]? prev = null;
+		DateTime nextPhoto = DateTime.MinValue;
+
+		for (int step = 0; !token.IsCancellationRequested && PhotosDue(settings, photos); step++)
+		{
+			if (DateTime.UtcNow >= nextPhoto)
+			{
+				if (!TryLoadPhoto(renderer, photos))
+					continue;
+				nextPhoto = DateTime.UtcNow.AddSeconds(PhotoSeconds);
+			}
+
+			Bitmap frame = renderer.RenderAway(DateTime.Now, step);
+			byte[] current = ReferenceEquals(prev, bufferA) ? bufferB : bufferA;
+			ImageSerializer.WriteRgb565LittleEndian(frame, new Rectangle(0, 0, w, h), current);
+
+			FrameRendered?.Invoke(frame);
+			PushDirtySpans(screen, w, h, current, prev, token);
+			prev = current;
+
+			if (token.WaitHandle.WaitOne(PhotoStepMs))
+				break;
+		}
+	}
+
+	private static PhotoSceneRenderer CreatePhotoRenderer(int width, int height, PhotoGallery photos, MonitorSettings settings)
+	{
+		CultureInfo culture = DashboardRenderer.ResolveCulture(settings.DateCulture);
+		string[] away = photos.ReadCaptions("captions.txt");
+		string[] offline = photos.ReadCaptions("captions-offline.txt");
+		if (settings.CatCaptions)
+		{
+			away = away.Length > 0 ? away : CatCaptions.Away(culture);
+			offline = offline.Length > 0 ? offline : CatCaptions.Offline(culture);
+		}
+
+		return new PhotoSceneRenderer(width, height)
+		{
+			Culture = culture,
+			Animation = settings.PhotoAnimation,
+			AwayCaptions = away,
+			OfflineCaptions = offline
+		};
+	}
+
+	// A photo that cannot be decoded is dropped, so the gallery empties instead of failing forever.
+	private static bool TryLoadPhoto(PhotoSceneRenderer renderer, PhotoGallery photos)
+	{
+		string? path = photos.Next();
+		if (path is null)
+			return false;
+
+		try
+		{
+			renderer.LoadPhoto(path);
+			return true;
+		}
+		catch (Exception ex)
+		{
+			AppLog.Warn($"Failed to load photo '{path}': {ex.Message}");
+			photos.Remove(path);
+			return false;
+		}
+	}
+
+	private bool TryShowFarewell(TuringScreenRevA screen, PhotoGallery photos, MonitorSettings settings)
+	{
+		if (!photos.HasPhotos)
+			return false;
+
+		using PhotoSceneRenderer renderer = CreatePhotoRenderer(screen.Width, screen.Height, photos, settings);
+		if (!TryLoadPhoto(renderer, photos))
+			return false;
+
+		Bitmap frame = renderer.RenderOffline(DateTime.Now);
+		screen.DisplayBitmap(frame);
+		screen.SetBrightness(Math.Min(_brightness, OfflineBrightness));
+		FrameRendered?.Invoke(frame);
+		return true;
+	}
+
+	// Like PushDirtyBands, but sends only the changed columns of each band, which keeps small animations cheap.
+	private static void PushDirtySpans(TuringScreenRevA screen, int w, int h, byte[] frame, byte[]? prev, CancellationToken token)
+	{
+		if (prev is null)
+		{
+			PushDirtyBands(screen, w, h, frame, null, token);
+			return;
+		}
+
+		byte[] region = new byte[w * BandHeight * 2];
+		for (int y = 0; y < h; y += BandHeight)
+		{
+			if (token.IsCancellationRequested) return;
+
+			int bandH = Math.Min(BandHeight, h - y);
+			int left = w;
+			int right = -1;
+			for (int row = y; row < y + bandH; row++)
+			{
+				ReadOnlySpan<byte> now = frame.AsSpan(row * w * 2, w * 2);
+				ReadOnlySpan<byte> before = prev.AsSpan(row * w * 2, w * 2);
+				int first = now.CommonPrefixLength(before);
+				if (first == now.Length)
+					continue;
+
+				int last = now.Length - 1;
+				while (now[last] == before[last])
+					last--;
+
+				left = Math.Min(left, first / 2);
+				right = Math.Max(right, last / 2);
+			}
+
+			if (right < 0)
+				continue;
+
+			int spanW = right - left + 1;
+			for (int row = 0; row < bandH; row++)
+				Array.Copy(frame, ((y + row) * w + left) * 2, region, row * spanW * 2, spanW * 2);
+
+			screen.DisplayRegionRaw(left, y, spanW, bandH, region, 0, spanW * bandH * 2);
 		}
 	}
 

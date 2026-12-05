@@ -18,7 +18,7 @@ public partial class MainWindow
 			AppLog.Info("Applying changes...");
 			Task.Run(() =>
 			{
-				_service.Stop();
+				_service.Stop(false);
 				_service.Start(settings);
 			});
 		}
